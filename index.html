@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Body recomp tracker</title>
+<meta name="claude:search" content="A body recomposition planner laid out like a consult with a personal trainer, page by page: what you know about your body now, your goals, your timeline, what to eat, and fine-tuning. You log weight, fat, lean and bone mass and it fills in values it can calculate, with a guest mode for spot-checking someone else without saving. Sliders set a goal body fat percentage and muscle to add; it shows BMI and FFMI, plans weekly fat loss and muscle gain, charts the measured cost curves of fat loss and muscle gain, and estimates calories and macros.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1a1a19);--ink:light-dark(#111,#f1f1ec);--mute:light-dark(#5d5d58,#a9a9a2);--plane:light-dark(#d8d8d4,#2b2b29);--line:light-dark(#c4c4bf,#3a3a37);--acc:#ffe600;--calc:light-dark(#5b2bb5,#b89cff);--lean:light-dark(#17853a,#3fc56b);--fat:light-dark(#cc2a2a,#ff6b5e);--bone:light-dark(#a8a8a1,#6f6f68);--wt:light-dark(#111,#f1f1ec);--bf:light-dark(#8a5a00,#e0a840);--card:light-dark(#f2f2ef,#232321)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+.wrap{max-width:1240px;margin:0 auto;padding:0 clamp(16px,4vw,40px)}
+h1,h2,h3{font-weight:500;line-height:1.05;margin:0}h2{font-size:22px;margin:0 0 14px}
+section{padding:26px 0;border-top:1px solid var(--line)}
+input,select,button{font:inherit;font-size:16px;color:inherit}
+input:not([type=range]),select{min-height:44px;padding:8px 10px;border:1px solid var(--line);background:var(--bg);border-radius:4px;width:100%}
+button{min-height:44px;padding:8px 16px;border:1px solid var(--ink);background:transparent;border-radius:4px;cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+label{display:block;font-size:14px;color:var(--mute)}label input,label select{margin-top:4px;color:var(--ink)}
+.note{font-size:13px;color:var(--mute)}.big{font-size:clamp(30px,4.4vw,42px);font-weight:700;line-height:1.05}.big small{font-size:16px;font-weight:500;color:var(--mute)}
+.tag{font-size:12px;color:var(--bg);background:var(--calc);padding:1px 7px;border-radius:3px;margin-left:6px;font-weight:500}
+body.kg .imp,body:not(.kg) .met{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<style>
+header{background:var(--plane);padding:16px 0 18px}
+header .wrap{display:flex;flex-wrap:wrap;gap:10px 28px;align-items:end;justify-content:space-between}
+.who{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.who select{width:auto;min-height:40px;padding:6px 10px;font-weight:700;background:var(--bg)}
+header h1{font-size:clamp(28px,5vw,44px);margin-top:10px}
+.count{display:flex;gap:8px;align-items:baseline}.count b{font-size:clamp(28px,5vw,40px);font-weight:700;line-height:1}.count span{color:var(--mute);font-size:14px}
+#guestBar{display:none;background:var(--calc);color:var(--bg);font-size:14px;font-weight:500;padding:8px 0}
+body.guest #guestBar{display:block}
+.page{display:none}.page.on{display:block}
+body.nodata .nd,.ndm{display:none!important}body.nodata .ndm{display:block!important}
+.ndm{background:var(--card);border-radius:6px;padding:18px;font-size:15px;margin:0 0 8px}
+.next{display:flex;justify-content:flex-end;padding:20px 0 8px}
+.next button{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:700}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:5}
+nav .wrap{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:0}
+nav a{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:62px;text-decoration:none;color:var(--mute);font-size:13px;font-weight:500;border-top:3px solid transparent}
+nav a svg{width:22px;height:22px;margin-bottom:3px;fill:none;stroke:currentColor;stroke-width:1.8}
+nav a.on{color:var(--ink);border-top-color:var(--acc)}
+nav a:focus-visible{outline:3px solid var(--acc);outline-offset:-3px}
+</style>
+<header><div class="wrap">
+  <div>
+    <div class="who"><label for="who" style="font-size:14px">Who is this for?</label><select id="who"><option value="me" id="meOpt">Michael Thompson</option><option value="guest">Guest (not saved)</option></select></div>
+    <h1 id="q">What do you know about your body right now?</h1>
+  </div>
+  <div class="count"><b id="days">–</b><span id="daysLbl">days to target</span></div>
+</div></header>
+<div id="guestBar"><div class="wrap">Spot check. Nothing entered for a guest is saved, and your own log and goals are untouched.</div></div>
+
+<!-- ============ PAGE 1: NOW ============ -->
+<style>
+#f{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;align-items:end}
+#f label .tag{display:none}
+#f label.calc .tag{display:inline}
+#f label.calc input{background:var(--card);font-style:italic;color:var(--calc)}
+.hin{display:flex;gap:6px}.hin input{margin-top:4px}
+.save{background:var(--acc);border-color:#111;color:#111;font-weight:700}
+#msg{min-height:1.4em;margin-top:8px;font-size:14px}
+.cbs{display:grid;gap:14px}
+.cbt{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;font-size:15px;margin-bottom:5px}.cbt span{color:var(--mute);font-variant-numeric:tabular-nums}
+.cbar{display:flex;height:42px;border-radius:4px;overflow:hidden;min-width:40px}
+.cbar span{display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:#fff;overflow:hidden;white-space:nowrap}
+.cbar span.bn{color:#111}
+.legend{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:13px;color:var(--mute);margin-top:8px}.legend i{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{text-align:end;padding:8px 10px;border-bottom:1px solid var(--line)}th:first-child,td:first-child{text-align:start}
+th{font-weight:500;color:var(--mute);font-size:14px}
+td button{min-height:36px;padding:4px 10px;font-size:14px;border-color:var(--line)}
+</style>
+<main>
+<div class="page" id="p-now">
+  <section style="border:0"><div class="wrap">
+    <h2>Today's numbers</h2>
+    <p class="note" style="margin-top:-8px">Fill in what your scale gives you. Anything that can be worked out from the rest fills itself in.</p>
+    <form id="f" autocomplete="off">
+      <label>Date<input type="date" id="fd" required></label>
+      <label>Height<span class="tag" id="hTag">from Setup</span>
+        <span class="hin imp"><input type="number" inputmode="numeric" id="n_ft" placeholder="ft" aria-label="Height feet"><input type="number" step="0.5" inputmode="decimal" id="n_in" placeholder="in" aria-label="Height inches"></span>
+        <span class="hin met"><input type="number" inputmode="decimal" id="n_cm" placeholder="cm" aria-label="Height centimetres"></span></label>
+      <label>Weight (<span class="u">lb</span>)<span class="tag">calculated</span><input type="number" step="0.1" inputmode="decimal" id="x_w"></label>
+      <label>Fat mass (<span class="u">lb</span>)<span class="tag">calculated</span><input type="number" step="0.1" inputmode="decimal" id="x_f"></label>
+      <label>Body fat %<span class="tag">calculated</span><input type="number" step="0.1" inputmode="decimal" id="x_bf"></label>
+      <label>Lean mass (<span class="u">lb</span>)<span class="tag">calculated</span><input type="number" step="0.1" inputmode="decimal" id="x_l"></label>
+      <label>Skeletal (bone) mass (<span class="u">lb</span>)<span class="tag" id="boneTag">calculated</span><input type="number" step="0.1" inputmode="decimal" id="x_b"></label>
+      <label>Muscle mass (<span class="u">lb</span>)<span class="tag">calculated</span><input type="number" step="0.1" inputmode="decimal" id="x_m"></label>
+      <button class="save" type="submit" id="saveBtn">Save weigh-in</button>
+    </form>
+    <div id="msg" role="status"></div>
+  </div></section>
+  <section class="nd"><div class="wrap">
+    <h2>What you're made of</h2>
+    <div class="cbs" id="nowBar"></div>
+    <div class="legend" id="leg1"></div>
+  </div></section>
+  <section><div class="wrap">
+    <h2 id="logH">Log</h2>
+    <div style="margin:0 0 10px"><button id="undo" type="button" hidden>Undo delete</button></div>
+    <table class="stack"><thead><tr><th>Date</th><th>Weight</th><th>Fat</th><th>Body fat</th><th>Lean</th><th>Bone</th><th></th></tr></thead><tbody id="tb"></tbody></table>
+    <p class="note" id="empty">No weigh-ins yet.</p>
+    <div class="next"><button type="button" data-go="goals">Next: your goals</button></div>
+  </div></section>
+</div>
+
+<!-- ============ PAGE 2: GOALS ============ -->
+<style>
+.sl{display:block;margin-bottom:20px}
+.sl .top{display:flex;justify-content:space-between;gap:12px;align-items:baseline;color:var(--ink);font-size:16px;font-weight:500}
+.sl output{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.sl input{width:100%;min-height:44px;margin:2px 0 0;accent-color:var(--ink)}
+.sl input:disabled{opacity:.35}
+.sl .ends{display:flex;justify-content:space-between;font-size:13px;color:var(--mute);margin-top:-6px}
+.real{height:6px;background:var(--card);border-radius:3px;margin:2px 0 6px;overflow:hidden}.real i{display:block;height:100%;background:var(--lean)}
+.gl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:24px 40px;align-items:start}
+.kind{display:inline-block;background:var(--acc);color:#111;font-weight:700;padding:2px 10px;border-radius:3px;font-size:14px}
+.hint{font-size:15px;margin:10px 0 0}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin-top:16px}
+.facts div{background:var(--card);padding:12px;border-radius:6px}.facts b{display:block;font-size:24px;font-variant-numeric:tabular-nums}.facts span{font-size:13px;color:var(--mute)}
+.scales{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:28px 40px}
+.sc h3{font-size:17px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px}.sc h3 span{font-variant-numeric:tabular-nums;font-weight:700}
+.zone{position:relative;display:flex;height:30px;border-radius:4px}
+.zone>span{border-right:2px solid var(--bg);display:flex;align-items:center;justify-content:center;font-size:12px;color:var(--ink);overflow:hidden;white-space:nowrap}
+.zone>span:first-child{border-radius:4px 0 0 4px}.zone>span:last-of-type{border-radius:0 4px 4px 0;border-right:0}
+.mk{position:absolute;top:-6px;width:4px;height:42px;margin-left:-2px;border-radius:2px;background:var(--ink)}
+.mk.g{background:var(--bg);border:2px solid var(--ink);width:8px;margin-left:-4px}
+.mk b{position:absolute;top:44px;left:50%;transform:translateX(-50%);font-size:12px;white-space:nowrap}
+.sc .ax{display:flex;justify-content:space-between;font-size:12px;color:var(--mute);margin-top:22px}
+.sc p{font-size:14px;color:var(--mute);margin:8px 0 0}
+</style>
+<div class="page" id="p-goals">
+  <section style="border:0"><div class="wrap gl">
+    <div>
+      <label class="sl"><span class="top">Goal body fat <output id="o_goalBF"></output></span><input type="range" min="5" max="30" step="0.5" id="s_goalBF"><span class="ends"><span>5% shredded</span><span>30%</span></span></label>
+      <label class="sl" style="margin-bottom:6px"><span class="top">Muscle to add <output id="o_muscleAdd"></output></span><input type="range" min="0" max="24" step="0.5" id="s_muscleAdd"><span class="ends"><span>Keep what I have</span><span id="mMax">+24 lb</span></span></label>
+      <div class="real nd" title="Range your max gain rate allows"><i id="realBar"></i></div>
+      <div class="note nd" id="muscleNote"></div>
+      <div class="ndm">Log a weigh-in on the Now page and your goal composition, BMI and FFMI show up here.</div>
+      <div class="hint nd"><span class="kind" id="kind">Cut</span> <span id="kindTxt"></span></div>
+    </div>
+    <div class="nd">
+      <h2>Now vs goal</h2>
+      <div class="cbs" id="goalBars"></div>
+      <div class="legend" id="leg2"></div>
+      <div class="facts" id="facts"></div>
+    </div>
+  </div></section>
+  <section><div class="wrap">
+    <div class="nd"><h2>Size check</h2>
+    <div class="scales" id="scales"></div></div>
+    <div class="next"><button type="button" data-go="timeline">Next: your timeline</button></div>
+  </div></section>
+</div>
+
+<!-- ============ PAGE 3: TIMELINE ============ -->
+<style>
+.tl{display:flex;flex-wrap:wrap;gap:16px 28px;align-items:end}
+.tl label{width:220px}
+.need{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:16px}
+.need>div{background:var(--card);padding:18px;border-radius:6px;border-top:4px solid var(--c)}
+.need h3{margin:0 0 6px;font-size:15px;color:var(--c)}
+.need dl{display:grid;grid-template-columns:auto auto;gap:3px 12px;margin:12px 0 0;font-size:14px}
+.need dt{color:var(--mute)}.need dd{margin:0;text-align:end;font-variant-numeric:tabular-nums}
+.flag{margin-top:10px;font-size:14px;padding:6px 10px;border-radius:4px;background:var(--bg)}
+.flag.bad{color:var(--fat);font-weight:700}
+.chart{width:100%;display:block;overflow:visible}
+.chart text{font:12px "Hanken Grotesk",sans-serif;fill:var(--mute)}
+.key{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;margin-bottom:8px}
+.key i{display:inline-block;width:18px;height:3px;vertical-align:middle;margin-right:6px}
+.read{font-size:14px;min-height:1.5em;font-variant-numeric:tabular-nums;color:var(--mute)}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:24px 32px}
+</style>
+<div class="page" id="p-timeline">
+  <section style="border:0"><div class="wrap">
+    <div class="tl">
+      <label>Target date<input type="date" id="s_target"></label>
+      <div class="nd"><div class="big" id="wkBig">–</div><div class="note">from the latest weigh-in</div></div>
+    </div>
+    <div class="ndm" style="margin-top:20px">Log a weigh-in on the Now page to see the weekly plan and charts.</div>
+  </div></section>
+  <section class="nd"><div class="wrap">
+    <h2>What it takes, per week</h2>
+    <div class="need" id="need"></div>
+  </div></section>
+  <section class="nd"><div class="wrap">
+    <h2>Lean vs fat mass</h2>
+    <div class="key"><span><i style="background:var(--lean)"></i>Lean mass (left axis)</span><span><i style="background:var(--fat)"></i>Fat mass (right axis)</span><span class="note">Dots: daily readings · solid: rolling average · dashed: planned path</span></div>
+    <svg class="chart" id="c1" height="340"></svg>
+    <div class="read" id="r1">Hover or tap a chart to read a day.</div>
+  </div></section>
+  <section><div class="wrap two nd">
+    <div><h2>Body fat %</h2><svg class="chart" id="c3" height="240"></svg><div class="read" id="r3"></div></div>
+    <div><h2>Body weight</h2><svg class="chart" id="c2" height="240"></svg><div class="read" id="r2"></div></div>
+  </div>
+  <div class="wrap"><div class="next"><button type="button" data-go="food">Next: what to eat</button></div></div></section>
+</div>
+
+<!-- ============ PAGE 4: FOOD ============ -->
+<style>
+.nut{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:16px;margin-bottom:16px}
+.nut>div{background:var(--card);padding:16px;border-radius:6px}.nut .lbl{font-size:14px;color:var(--mute)}
+.bar{display:flex;height:34px;border-radius:4px;overflow:hidden;font-size:13px;font-weight:700;color:#111}
+.bar span{display:flex;align-items:center;justify-content:center;white-space:nowrap;overflow:hidden}
+.warn{color:var(--fat);font-weight:700;font-size:14px;margin:10px 0 0}
+.fi{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:8px 40px;align-items:start}
+</style>
+<div class="page" id="p-food">
+  <section style="border:0"><div class="wrap">
+    <div class="fi">
+      <label>How active are you?<select id="s_activity"><option value="1.2">Desk job, little exercise</option><option value="1.375">Light: 1–3 workouts/wk</option><option value="1.55">Moderate: 3–5 workouts/wk</option><option value="1.725">High: 6–7 workouts/wk</option><option value="1.9">Very high: physical job or 2-a-days</option></select></label>
+      <label class="sl"><span class="top">Protein <output id="o_protein"></output></span><input type="range" min="0.7" max="1.6" step="0.05" id="s_protein"><span class="ends"><span>0.7 g/lb</span><span>1.6 g/lb</span></span></label>
+      <label class="sl"><span class="top">Carb / fat preference <output id="o_carbFat"></output></span><input type="range" min="0" max="100" step="5" id="s_carbFat"><span class="ends"><span>More carbs</span><span>More fat</span></span></label>
+    </div>
+  </div></section>
+  <section><div class="wrap">
+    <h2>Every day until the target</h2>
+    <div class="ndm">Log a weigh-in on the Now page to get calories and macros.</div>
+    <div class="nd"><div class="nut" id="nut"></div>
+    <div class="bar" id="bar" aria-label="Calories by macro"></div>
+    <p class="warn" id="nwarn"></p>
+    <p class="note" id="nnote"></p></div>
+    <div class="next"><button type="button" data-go="setup">Next: fine-tuning</button></div>
+  </div></section>
+</div>
+
+<!-- ============ PAGE 5: SETUP ============ -->
+<style>
+.sets{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:0 40px}
+.sets>label:not(.sl){margin-bottom:20px}
+.cost{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:20px 32px;margin-top:8px}
+.cost h3{font-size:17px;margin-bottom:4px}.cost p{margin:8px 0 0;font-size:15px}
+.seg{display:inline-flex;border:1px solid var(--ink);border-radius:4px;overflow:hidden}.seg button{border:0;border-radius:0;min-width:64px}.seg button.on{background:var(--ink);color:var(--bg)}
+textarea{width:100%;min-height:100px;font:13px/1.4 ui-monospace,monospace;padding:10px;border:1px solid var(--line);border-radius:4px;background:var(--bg);color:var(--ink)}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 16px;align-items:center}
+</style>
+<div class="page" id="p-setup">
+  <section style="border:0"><div class="wrap">
+    <h2>Profile</h2>
+    <div class="sets">
+      <label>Name<input type="text" id="s_name" autocomplete="off"></label>
+      <label>Height
+        <span class="hin imp"><input type="number" inputmode="numeric" id="h_ft" placeholder="ft" aria-label="Height feet"><input type="number" step="0.5" inputmode="decimal" id="h_in" placeholder="in" aria-label="Height inches"></span>
+        <span class="hin met"><input type="number" inputmode="decimal" id="h_cm" placeholder="cm" aria-label="Height centimetres"></span></label>
+    </div>
+    <div class="row"><span>Units</span><div class="seg" id="units"><button type="button" data-u="lb">lb</button><button type="button" data-u="kg">kg</button></div><span class="note">Switching converts the logged data and limits.</span></div>
+  </div></section>
+  <section><div class="wrap">
+    <h2>Limits</h2>
+    <div class="sets">
+      <label class="sl"><span class="top">Max lean gain per week <output id="o_maxLean"></output></span><input type="range" min="0" max="1.5" step="0.05" id="s_maxLean"></label>
+      <label class="sl"><span class="top">Max fat loss per week <output id="o_maxFat"></output></span><input type="range" min="0" max="3" step="0.05" id="s_maxFat"></label>
+    </div>
+  </div></section>
+  <section><div class="wrap">
+    <h2>Cost of progress</h2>
+    <div class="row"><span>Plan with</span><div class="seg" id="src"><button type="button" data-s="slider">My sliders</button><button type="button" data-s="curve">Measured curves</button></div></div>
+    <div class="sets">
+      <label class="sl"><span class="top">Lean lost per 1 fat lost <output id="o_costFat"></output></span><input type="range" min="0" max="1" step="0.05" id="s_costFat"></label>
+      <label class="sl"><span class="top">Fat gained per 1 lean gained <output id="o_costLean"></output></span><input type="range" min="0" max="3" step="0.05" id="s_costLean"></label>
+    </div>
+    <div class="ndm" style="margin-top:8px">Your measured cost curves appear here once you have a few weeks of weigh-ins.</div>
+    <div class="cost nd">
+      <div><h3>Price of fat loss, paid in lean mass</h3><svg class="chart" id="k1" height="260"></svg><p id="k1t"></p></div>
+      <div><h3>Price of lean gain, paid in fat mass</h3><svg class="chart" id="k2" height="260"></svg><p id="k2t"></p></div>
+    </div>
+    <p class="note nd" id="kNote"></p>
+  </div></section>
+  <section><div class="wrap">
+    <h2>Smoothing</h2>
+    <div class="sets">
+      <label class="sl"><span class="top">Rolling average window <output id="o_smooth"></output></span><input type="range" min="1" max="14" step="1" id="s_smooth"></label>
+      <label class="sl"><span class="top">Trend lookback and cost period <output id="o_lookback"></output></span><input type="range" min="7" max="60" step="1" id="s_lookback"></label>
+    </div>
+    <div class="row"><button id="reset" type="button">Reset goals and settings</button></div>
+  </div></section>
+  <section><div class="wrap">
+    <h2>Backup</h2>
+    <p class="note">Your data lives in this browser only. Copy a backup now and then; paste one here and press Restore to bring it back.</p>
+    <textarea id="bk" spellcheck="false" aria-label="Backup data"></textarea>
+    <div class="row" style="margin-top:12px"><button id="copy" type="button">Copy backup</button><button id="restore" type="button">Restore from box</button><span id="bmsg" class="note"></span></div>
+  </div></section>
+</div>
+</main>
+
+<nav aria-label="Pages"><div class="wrap">
+  <a href="#now" data-p="now"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M9 12h6M12 9v6"/></svg>Now</a>
+  <a href="#goals" data-p="goals"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r=".8"/></svg>Goals</a>
+  <a href="#timeline" data-p="timeline"><svg viewBox="0 0 24 24"><path d="M3 18l6-6 4 4 8-8"/><path d="M16 8h5v5"/></svg>Timeline</a>
+  <a href="#food" data-p="food"><svg viewBox="0 0 24 24"><path d="M7 3v8a3 3 0 0 0 3 3v7M7 3v5M10 3v5M17 3c-2 2-2 7 0 9v9"/></svg>Food</a>
+  <a href="#setup" data-p="setup"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>Setup</a>
+</div></nav>
+
+<script>
+{
+const K='bodycomp.v1', DAY=864e5, KG=0.45359237, $=id=>document.getElementById(id);
+const pd=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const today=()=>{const t=new Date();return new Date(t.getFullYear(),t.getMonth(),t.getDate())};
+const nextJ4=()=>{const t=today();let y=t.getFullYear();if(t>new Date(y,6,4))y++;return `${y}-07-04`};
+const DEF={name:'Michael Thompson',height:'',target:nextJ4(),unit:'lb',goalBF:12,muscleAdd:0,maxLean:0.5,maxFat:1.5,costSrc:'slider',costFat:0.25,costLean:1,activity:'1.55',protein:1.2,carbFat:35,smooth:7,lookback:14};
+const num=v=>v===''||v==null||isNaN(+v)?null:+v;
+const f1=v=>v==null||!isFinite(v)?'–':v.toFixed(1), sg=(v,d=2)=>v==null||!isFinite(v)?'–':(v>0?'+':v<0?'−':'')+Math.abs(v).toFixed(d);
+const rn=v=>Math.round(v).toLocaleString('en'),cl01=(v,a,b)=>Math.min(b,Math.max(a,v));
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+/* Hall (2008): metabolizable energy of body fat 9,440 kcal/kg, fat-free mass ~1,816 kcal/kg */
+const RHO_F=9440,RHO_L=1816;
+const PAGES={now:'What do you know about your body right now?',goals:'What are your body composition goals?',timeline:'What is your timeline?',food:'What should you be eating?',setup:'Fine-tuning'};
+
+/* profiles: "me" is saved; "guest" lives in memory only */
+let S={entries:[],settings:{...DEF}},lastDel=null,who='me';
+try{const raw=localStorage.getItem(K);if(raw){const p=JSON.parse(raw);S.entries=p.entries||[];const s={...p.settings};for(const k of Object.keys(s))if(!(k in DEF))delete s[k];S.settings={...DEF,...s}}}catch(e){}
+const G={entries:[],settings:{...DEF,name:'Guest',height:'',unit:S.settings.unit}};
+const hOv={me:null,guest:null};
+const A=()=>who==='me'?S:G;
+const save=()=>{if(who!=='me')return;try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
+
+function smooth(list,get,N){return list.map((e,i)=>{const t=pd(e.d)-(N-1)*DAY;let s=0,n=0;for(let j=i;j>=0&&pd(list[j].d)>=t;j--){const v=get(list[j]);if(v!=null){s+=v;n++}}return n?s/n:null})}
+function slope(list,get,look){if(!list.length)return null;const end=pd(list.at(-1).d),pts=list.filter(e=>get(e)!=null&&end-pd(e.d)<look*DAY).map(e=>[(pd(e.d)-end)/DAY,get(e)]);
+  if(pts.length<3)return null;return lsq(pts.map(p=>p[0]),pts.map(p=>p[1]))?.[1]??null}
+function lsq(xs,ys){const n=xs.length;if(n<2)return null;const mx=xs.reduce((a,b)=>a+b,0)/n,my=ys.reduce((a,b)=>a+b,0)/n;let sxy=0,sxx=0;for(let i=0;i<n;i++){sxy+=(xs[i]-mx)*(ys[i]-my);sxx+=(xs[i]-mx)**2}if(!sxx)return null;const b=sxy/sxx;return[my-b*mx,b]}
+const lastBone=list=>{for(let i=list.length-1;i>=0;i--)if(list[i].s!=null)return list[i].s;return null};
+
+/* Plan. Bone is constant, so all lean change is muscle. Lean never ends below today.
+   cf = lean lost per fat lost, cl = fat gained per lean gained. The costs feed each other:
+   Fl = (F − T·k) + cl·Gl,  Gl = D + cf·Fl  →  Fl = (F − T·k + cl·D)/(1 − cl·cf)
+   Dmax: the most net muscle when gross gain is capped at maxLean·weeks. */
+function plan(L,F,st,wks,cf,cl){
+  const b=cl01((num(st.goalBF)??12)/100,.03,.4),k=b/(1-b),loop=cl*cf,G=Math.max(0,+st.maxLean||0)*wks;
+  let FlM=(F+cl*G-k*L-k*G)/Math.max(.05,1-k*cf);if(!(FlM>0))FlM=0;
+  const Dmax=Math.max(0,G-cf*FlM),D=Math.max(0,+st.muscleAdd||0),T=L+D;
+  let Fl=(F-T*k+cl*D)/Math.max(.05,1-loop);if(!(Fl>0))Fl=0;const Gl=D+cf*Fl;
+  const endF=Fl>0?T*k:F+cl*Gl;
+  return{b,k,cf,cl,loop,G,Dmax,D,Fl,Gl,offset:cf*Fl,muscleCost:cf*Fl,fatCost:cl*Gl,L:T,F:endF,W:T+endF};
+}
+
+/* measured cost curves: split history into periods of `look` days and price each one */
+function curves(list,sf,sl,look,hm,u){
+  const thr=u==='kg'?.14:.3,kgf=u==='lb'?KG:1,fl=[],lg=[],end=pd(list.at(-1).d);
+  const xL=l=>hm?l*kgf/(hm*hm)+6.1*(1.8-hm):l;
+  let i=0;while(i<list.length-1){let j=i;while(j<list.length-1&&pd(list[j].d)-pd(list[i].d)<look*DAY)j++;
+    if(pd(list[j].d)-pd(list[i].d)<look*DAY*.7)break;
+    const dF=sf[j]-sf[i],dL=sl[j]-sl[i],age=(end-pd(list[j].d))/DAY,bf=(sf[i]/(sf[i]+sl[i])+sf[j]/(sf[j]+sl[j]))/2*100;
+    if(dF<=-thr)fl.push({x:bf,y:cl01(dL/dF,-1,2),age});
+    if(dL>=thr)lg.push({x:xL((sl[i]+sl[j])/2),y:cl01(dF/dL,-2,4),age});
+    i=j}
+  /* fitted curves are not extended past the range of the data they came from */
+  const fit=(pts,tx)=>{if(pts.length<3)return null;const r=lsq(pts.map(p=>tx(p.x)),pts.map(p=>p.y));if(!r)return null;const lo=Math.min(...pts.map(p=>p.x)),hi=Math.max(...pts.map(p=>p.x));return x=>r[0]+r[1]*tx(cl01(x,lo,hi))};
+  return{fl,lg,xL,fitF:fit(fl,x=>1/x),fitL:fit(lg,x=>x)};
+}
+
+function niceTicks(lo,hi,n){const raw=(hi-lo)/n||1,p=10**Math.floor(Math.log10(raw)),st=[1,2,2.5,5,10].map(m=>m*p).find(s=>s>=raw)||10*p;const out=[];for(let v=Math.ceil(lo/st)*st;v<=hi+1e-9;v+=st)out.push(+v.toFixed(6));return out}
+function draw(svg,cfg){
+  if(cfg.xy)return xy(svg,cfg);
+  const W=svg.clientWidth;if(!W||!cfg.lines)return;const H=+svg.getAttribute('height'),m={t:14,r:cfg.dual?46:14,b:28,l:46};
+  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
+  const X=t=>m.l+(t-cfg.x0)/(cfg.x1-cfg.x0)*(W-m.l-m.r),ax={};
+  for(const a of['L','R']){const v=cfg.lines.filter(l=>l.axis===a).flatMap(l=>l.pts.map(p=>p[1]));if(!v.length)continue;
+    let lo=Math.min(...v),hi=Math.max(...v);const pad=(hi-lo)*.1||1;lo-=pad;hi+=pad;const tk=niceTicks(lo,hi,H>300?5:4);
+    ax[a]={tk,Y:y=>m.t+(hi-y)/(hi-lo)*(H-m.t-m.b)}}
+  let g='';const L=ax.L,R=ax.R,sfx=cfg.sfx||'';
+  if(L)for(const t of L.tk){const y=L.Y(t);g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${y}" y2="${y}" stroke="var(--line)" stroke-width="1"/><text x="${m.l-6}" y="${y+4}" text-anchor="end" ${cfg.dual?'style="fill:var(--lean)"':''}>${t}${sfx}</text>`}
+  if(R)for(const t of R.tk){const y=R.Y(t);g+=`<text x="${W-m.r+6}" y="${y+4}" style="fill:var(--fat)">${t}</text>`}
+  const s=new Date(cfg.x0),months=[];for(let d=new Date(s.getFullYear(),s.getMonth()+1,1);d<=cfg.x1;d=new Date(d.getFullYear(),d.getMonth()+1,1))months.push(d);
+  const every=Math.max(1,Math.ceil(months.length*44/(W-m.l-m.r)));
+  months.forEach((d,i)=>{if(i%every)return;const x=X(+d);g+=`<line x1="${x}" x2="${x}" y1="${H-m.b}" y2="${H-m.b+5}" stroke="var(--mute)"/><text x="${x}" y="${H-8}" text-anchor="middle">${d.toLocaleString('en',{month:'short'})}${d.getMonth()===0?" '"+String(d.getFullYear()).slice(2):''}</text>`});
+  const tx=X(+today());g+=`<line x1="${tx}" x2="${tx}" y1="${m.t}" y2="${H-m.b}" stroke="var(--mute)" stroke-dasharray="2 3"/><text x="${tx+4}" y="${m.t+10}">Today</text>`;
+  const gx=X(cfg.x1);g+=`<line x1="${gx}" x2="${gx}" y1="${m.t}" y2="${H-m.b}" stroke="var(--ink)" stroke-width="1.5"/><text x="${gx-4}" y="${m.t+10}" text-anchor="end" style="fill:var(--ink);font-weight:700">Target</text>`;
+  for(const l of cfg.lines){const Y=ax[l.axis].Y;
+    if(l.dots)g+=l.pts.map(p=>`<circle cx="${X(p[0])}" cy="${Y(p[1])}" r="2.6" fill="${l.color}" opacity=".35"/>`).join('');
+    else if(l.pts.length>1)g+=`<path d="${l.pts.map((p,i)=>(i?'L':'M')+X(p[0]).toFixed(1)+','+Y(p[1]).toFixed(1)).join('')}" fill="none" stroke="${l.color}" stroke-width="${l.dash?2:2.6}" ${l.dash?'stroke-dasharray="6 5"':''} stroke-linejoin="round"/>`;
+    if(l.goal){const p=l.pts.at(-1);g+=`<circle cx="${X(p[0])}" cy="${Y(p[1])}" r="5" fill="var(--bg)" stroke="${l.color}" stroke-width="2.5"/>`}}
+  g+=`<line id="${svg.id}h" y1="${m.t}" y2="${H-m.b}" stroke="var(--ink)" opacity="0"/>`;
+  svg.innerHTML=g;svg._X=X;
+}
+/* scatter + fitted curve with "now" and "goal" markers */
+function xy(svg,c){
+  const W=svg.clientWidth;if(!W)return;const H=+svg.getAttribute('height'),m={t:22,r:14,b:42,l:44};svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
+  if(!c.pts.length){svg.innerHTML=`<rect x="0" y="0" width="${W}" height="${H}" rx="6" fill="var(--card)"/><text x="${W/2}" y="${H/2}" text-anchor="middle" style="font-size:14px">${c.empty}</text>`;return}
+  const xs=[...c.pts.map(p=>p.x),...c.marks.map(k=>k.x)];let x0=Math.min(...xs),x1=Math.max(...xs);const px=(x1-x0)*.08||1;x0-=px;x1+=px;
+  const fy=c.fit?Array.from({length:41},(_,i)=>c.fit(x0+(x1-x0)*i/40)):[];
+  const ys=[0,...c.pts.map(p=>p.y),...fy.filter(isFinite)];let y0=Math.min(...ys),y1=Math.max(...ys);const py=(y1-y0)*.1||.2;y0-=py;y1+=py;
+  const X=x=>m.l+(x-x0)/(x1-x0)*(W-m.l-m.r),Y=y=>m.t+(y1-y)/(y1-y0)*(H-m.t-m.b);let g='';
+  for(const t of niceTicks(y0,y1,4))g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(t)}" y2="${Y(t)}" stroke="var(--line)" ${t===0?'stroke-width="2"':''}/><text x="${m.l-6}" y="${Y(t)+4}" text-anchor="end">${t}</text>`;
+  for(const t of niceTicks(x0,x1,Math.max(3,Math.floor(W/90))))g+=`<text x="${X(t)}" y="${H-24}" text-anchor="middle">${t}</text>`;
+  g+=`<text x="${(m.l+W-m.r)/2}" y="${H-4}" text-anchor="middle">${c.xl}</text>`;
+  if(c.fit)g+=`<path d="${fy.map((y,i)=>(i?'L':'M')+X(x0+(x1-x0)*i/40).toFixed(1)+','+Y(cl01(y,y0,y1)).toFixed(1)).join('')}" fill="none" stroke="${c.color}" stroke-width="2.5"/>`;
+  const amax=Math.max(1,...c.pts.map(p=>p.age));
+  g+=c.pts.map(p=>`<circle cx="${X(p.x)}" cy="${Y(p.y)}" r="${p.age===Math.min(...c.pts.map(q=>q.age))?6:4.5}" fill="${c.color}" opacity="${(1-.65*p.age/amax).toFixed(2)}"/>`).join('');
+  const mx=c.marks.map(k=>X(k.x)),near=mx.length===2&&Math.abs(mx[0]-mx[1])<60,lft=mx.length===2&&mx[0]<=mx[1]?0:1;
+  for(const[i,k]of c.marks.entries()){const x=mx[i],an=!near?'middle':i===lft?'end':'start',tx=an==='end'?x-3:an==='start'?x+3:x;
+    g+=`<line x1="${x}" x2="${x}" y1="${m.t}" y2="${H-m.b}" stroke="var(--ink)" stroke-dasharray="${k.solid?'':'4 4'}"/><text x="${tx}" y="${m.t-8}" text-anchor="${an}" style="fill:var(--ink);font-weight:700">${k.label}</text>`;
+    if(c.fit){const y=c.fit(k.x);if(isFinite(y))g+=`<circle cx="${x}" cy="${Y(cl01(y,y0,y1))}" r="5" fill="var(--bg)" stroke="var(--ink)" stroke-width="2.5"/>`}}
+  svg.innerHTML=g;
+}
+function hover(svg,out,rows,fmt){svg.onpointermove=e=>{if(!rows.length||!svg._X)return;const b=svg.getBoundingClientRect(),x=e.clientX-b.left;let best=null,bd=1e9;
+  for(const r of rows){const dx=Math.abs(svg._X(+pd(r.d))-x);if(dx<bd){bd=dx;best=r}}
+  const h=$(svg.id+'h');if(h&&bd<40){const hx=svg._X(+pd(best.d));h.setAttribute('x1',hx);h.setAttribute('x2',hx);h.setAttribute('opacity',.4);out.textContent=fmt(best)}}}
+
+function comp(lbl,fat,lean,bone,max,u){const tot=fat+lean,mus=bone!=null?lean-bone:lean;
+  const seg=[['',fat,'var(--fat)'],['',mus,'var(--lean)']];if(bone!=null)seg.push(['bn',bone,'var(--bone)']);
+  return `<div><div class="cbt"><b>${lbl}</b><span>${f1(tot)} ${u} · ${f1(fat/tot*100)}% fat</span></div><div class="cbar" style="width:${(tot/max*100).toFixed(1)}%">${seg.map(([c,v,col])=>`<span class="${c}" style="flex:${Math.max(0,v)};background:${col}">${v/tot>.09?f1(v):''}</span>`).join('')}</div></div>`}
+const legend=bone=>`<span><i style="background:var(--fat)"></i>Fat</span><span><i style="background:var(--lean)"></i>${bone?'Muscle (lean − bone)':'Lean'}</span>${bone?'<span><i style="background:var(--bone)"></i>Bone</span>':''}`;
+/* zone scale for BMI / FFMI */
+function scale(title,lo,hi,zones,now,goal,note){const P=v=>cl01((v-lo)/(hi-lo)*100,0,100);
+  return `<div class="sc"><h3>${title}<span>${f1(now)} → ${f1(goal)}</span></h3><div class="zone">${zones.map(([a,b,t,o])=>`<span style="flex:${b-a};background:color-mix(in srgb,var(--ink) ${o}%,var(--bg))">${t}</span>`).join('')}
+   <i class="mk" style="left:${P(now)}%"><b>Now</b></i><i class="mk g" style="left:${P(goal)}%"><b style="top:${Math.abs(P(now)-P(goal))<12?58:44}px">Goal</b></i></div>
+   <div class="ax"><span>${lo}</span><span>${hi}</span></div><p>${note}</p></div>`}
+const ftin=cm=>{const t=cm/2.54;let ft=Math.floor(t/12),i=Math.round((t-ft*12)*2)/2;if(i>=12){ft++;i-=12}return[ft,i]};
+const cmOf=(ft,inch,cm,metric)=>{if(metric){const c=num(cm);return c&&c>50?c:null}const f=num(ft),i=num(inch);if(f==null&&i==null)return null;const t=((f||0)*12+(i||0))*2.54;return t>50?t:null};
+
+let CH=[];
+function render(){
+  const D_=A(),st=D_.settings,u=st.unit,empty=!D_.entries.length,list=[...D_.entries].sort((a,b)=>a.d<b.d?-1:1);
+  document.body.classList.toggle('kg',u==='kg');document.body.classList.toggle('guest',who==='guest');document.body.classList.toggle('nodata',empty);
+  document.querySelectorAll('.u').forEach(e=>e.textContent=u);
+  $('meOpt').textContent=S.settings.name||'Me';
+  $('saveBtn').textContent=who==='guest'?'Use these numbers':'Save weigh-in';$('logH').textContent=who==='guest'?'This spot check':'Log';
+  if(empty){
+    const t=pd(st.target);$('days').textContent=Math.round((t-today())/DAY);$('daysLbl').textContent=`days to ${t.toLocaleDateString('en',{month:'short',day:'numeric',year:'numeric'})}`;
+    const g=+st.protein,o={goalBF:`${(+st.goalBF).toFixed(1)}%`,muscleAdd:`${sg(+st.muscleAdd||0,1)} ${u}`,maxLean:`${(+st.maxLean).toFixed(2)} ${u}`,maxFat:`${(+st.maxFat).toFixed(2)} ${u}`,costFat:`${(+st.costFat).toFixed(2)} ${u} lean`,costLean:`${(+st.costLean).toFixed(2)} ${u} fat`,smooth:`${st.smooth} days`,lookback:`${st.lookback} days`,protein:u==='lb'?`${g.toFixed(2)} g/lb`:`${(g/KG).toFixed(2)} g/kg`,carbFat:`${st.carbFat}% toward fat`};
+    for(const k in o)$('o_'+k).textContent=o[k];
+    const mM=u==='lb'?24:11;$('s_muscleAdd').max=mM;$('mMax').textContent=`+${mM} ${u}`;$('s_maxLean').max=u==='lb'?1.5:0.7;$('s_maxFat').max=u==='lb'?3:1.4;
+    document.querySelectorAll('#units button').forEach(b=>b.classList.toggle('on',b.dataset.u===u));
+    document.querySelectorAll('#src button').forEach(b=>b.classList.toggle('on',b.dataset.s===st.costSrc));
+    $('s_costFat').disabled=$('s_costLean').disabled=false;
+    $('empty').hidden=false;$('tb').innerHTML='';CH.forEach(c=>{c._cfg=null;c.innerHTML=''});
+    const setH=num(st.height);$('hTag').style.display=hOv[who]==null&&setH?'':'none';
+    if(setH){const[ft,i]=ftin(setH);$('n_ft').placeholder=ft+' ft';$('n_in').placeholder=i+' in';$('n_cm').placeholder=Math.round(setH)+' cm'}else{$('n_ft').placeholder='ft';$('n_in').placeholder='in';$('n_cm').placeholder='cm'}
+    return}
+  const tgt=pd(st.target),last=pd(list.at(-1).d),days=Math.max(1,Math.round((tgt-last)/DAY)),wks=days/7,dToday=Math.round((tgt-today())/DAY);
+  $('days').textContent=dToday;$('daysLbl').textContent=`days to ${tgt.toLocaleDateString('en',{month:'short',day:'numeric',year:'numeric'})}`;
+  $('wkBig').textContent=`${wks.toFixed(1)} weeks`;
+  const N=Math.max(1,+st.smooth||7),bfOf=e=>e.w&&e.f!=null?e.f/e.w*100:null;
+  const sw=smooth(list,e=>e.w,N),sf=smooth(list,e=>e.f,N),sl=smooth(list,e=>e.l,N),sb=smooth(list,bfOf,N);
+  const bone=lastBone(list),kgf=u==='lb'?KG:1;
+  const cur={w:sw.at(-1),f:sf.at(-1),l:sl.at(-1)};cur.bf=cur.f/cur.w*100;
+  const look=+st.lookback||14,tr={w:slope(list,e=>e.w,look),f:slope(list,e=>e.f,look),l:slope(list,e=>e.l,look),bf:slope(list,bfOf,look)};
+  const setH=num(st.height),hCm=hOv[who]??setH,hm=hCm?hCm/100:null;
+  $('hTag').style.display=hOv[who]==null&&setH?'':'none';
+  if(setH){const[ft,i]=ftin(setH);$('n_ft').placeholder=ft+' ft';$('n_in').placeholder=i+' in';$('n_cm').placeholder=Math.round(setH)+' cm'}else{$('n_ft').placeholder='ft';$('n_in').placeholder='in';$('n_cm').placeholder='cm'}
+
+  /* costs: sliders or measured curves */
+  const gBF0=cl01(+st.goalBF||12,3,40),cv=curves(list,sf,sl,look,hm,u),useC=st.costSrc==='curve';
+  const D0=Math.max(0,+st.muscleAdd||0);
+  const cfC=cv.fitF?cl01(cv.fitF((cur.bf+gBF0)/2),0,1):null,clC=cv.fitL?cl01(cv.fitL(cv.xL(cur.l+D0/2)),0,3):null;
+  const cf=useC&&cfC!=null?cfC:Math.max(0,+st.costFat||0),cl=useC&&clC!=null?clC:Math.max(0,+st.costLean||0);
+  const p=plan(cur.l,cur.f,st,wks,cf,cl),gBF=p.b*100,mF=+st.maxFat,mL=+st.maxLean;
+  const dateTxt=tgt.toLocaleDateString('en',{month:'short',day:'numeric'});
+
+  /* slider readouts */
+  const gpl=+st.protein;
+  const out={goalBF:`${(+st.goalBF).toFixed(1)}%`,muscleAdd:`${sg(p.D,1)} ${u}`,maxLean:`${(+st.maxLean).toFixed(2)} ${u}`,maxFat:`${(+st.maxFat).toFixed(2)} ${u}`,costFat:`${cf.toFixed(2)} ${u} lean`,costLean:`${cl.toFixed(2)} ${u} fat`,smooth:`${st.smooth} days`,lookback:`${st.lookback} days`,protein:u==='lb'?`${gpl.toFixed(2)} g/lb`:`${(gpl/KG).toFixed(2)} g/kg`};
+  for(const k in out)$('o_'+k).textContent=out[k];
+  document.querySelectorAll('#units button').forEach(b=>b.classList.toggle('on',b.dataset.u===u));
+  document.querySelectorAll('#src button').forEach(b=>b.classList.toggle('on',b.dataset.s===st.costSrc));
+  $('s_costFat').disabled=useC&&cfC!=null;$('s_costLean').disabled=useC&&clC!=null;
+  if(useC){$('s_costFat').value=cf;$('s_costLean').value=cl}
+
+  /* ---- page 1: now ---- */
+  const lastE=list.at(-1);
+  $('nowBar').innerHTML=comp(`Latest weigh-in, ${pd(lastE.d).toLocaleDateString('en',{month:'short',day:'numeric'})}`,lastE.f,lastE.l,bone,lastE.w,u)+(list.length>1?comp(`${N}-day average`,cur.f,cur.l,bone,lastE.w,u):'');
+  $('leg1').innerHTML=legend(bone!=null);
+  const rows=[...D_.entries].sort((a,b)=>a.d<b.d?1:-1),asc=[...D_.entries].sort((a,b)=>a.d<b.d?-1:1);
+  $('empty').hidden=!!rows.length;
+  $('tb').innerHTML=rows.map(e=>`<tr><td>${pd(e.d).toLocaleDateString('en',{month:'short',day:'numeric',year:'numeric'})}</td><td>${f1(e.w)}</td><td>${f1(e.f)}</td><td>${bfOf(e)==null?'–':bfOf(e).toFixed(1)+'%'}</td><td>${f1(e.l)}</td><td>${e.s==null?'<span class="note">'+f1(lastBone(asc.filter(x=>x.d<e.d)))+'</span>':f1(e.s)}</td><td><button type="button" data-del="${e.d}" aria-label="Delete ${e.d}">Delete</button></td></tr>`).join('');
+
+  /* ---- page 2: goals ---- */
+  const mMax=u==='lb'?24:11;$('s_muscleAdd').max=mMax;$('s_muscleAdd').step=u==='lb'?.5:.25;$('mMax').textContent=`+${mMax} ${u}`;
+  $('realBar').style.width=`${cl01(p.Dmax/mMax*100,0,100)}%`;
+  const mx=Math.max(cur.w,p.W);
+  $('goalBars').innerHTML=comp('Now',cur.f,cur.l,bone,mx,u)+comp(`Goal, ${dateTxt}`,p.F,p.L,bone,mx,u);
+  $('leg2').innerHTML=legend(bone!=null);
+  $('muscleNote').textContent=(p.Dmax>0.05?`The green bar is what your ${mL} ${u}/wk max gain allows by ${dateTxt}: about ${f1(p.Dmax)} ${u} net, after rebuilding what fat loss costs.`:`At your ${mL} ${u}/wk max gain, rebuilding what fat loss costs uses up all your muscle-building room by ${dateTxt}.`)+(p.D>p.Dmax+0.05?' You’re asking for more than that, so the Timeline page will flag it.':'');
+  const loseF=p.F<cur.f-0.05,addM=p.D>0.05,gainF=p.F>cur.f+0.05;
+  const kind=loseF&&addM?['Recomp','You lose fat and add muscle at the same time.']:loseF?['Cut','You lose fat and hold your muscle.']:addM&&gainF?['Lean bulk',`You add muscle and accept some fat, ending at or under ${f1(gBF)}%.`]:addM?['Lean bulk','You add muscle with no net fat gain.']:['Maintain',cur.bf<=gBF?`You're already at ${f1(cur.bf)}%. Slide "Muscle to add" up to plan a bulk under your ${f1(gBF)}% cap.`:'Nothing changes with these settings.'];
+  $('kind').textContent=kind[0];$('kindTxt').textContent=kind[1];
+  $('facts').innerHTML=[[`${f1(p.W)} ${u}`,'Goal weight'],[`${f1(p.F/p.W*100)}%`,'Ending body fat'],[`${sg(p.F-cur.f,1)} ${u}`,'Net fat change'],[`${sg(p.D,1)} ${u}`,'Net muscle change'],[`${f1(p.Gl)} ${u}`,'Total muscle to build']].map(([a,b])=>`<div><b>${a}</b><span>${b}</span></div>`).join('');
+  if(hm){const bmi=w=>w*kgf/(hm*hm),ffmi=l=>cv.xL(l);
+    $('scales').innerHTML=scale('BMI',15,40,[[15,18.5,'Under',8],[18.5,25,'Normal',4],[25,30,'Over',12],[30,40,'Obese',20]],bmi(cur.w),bmi(p.W),'Weight against height. It can’t tell muscle from fat, so muscular lifters often read as "overweight."')+
+      scale('FFMI (height-normalized)',15,30,[[15,18,'Below',4],[18,20,'Avg',8],[20,22,'Good',12],[22,25,'Great',18],[25,30,'25+',28]],ffmi(cur.l),ffmi(p.L),`Lean mass against height, so it measures muscle where BMI can’t. Kouri et al. (1995) found no drug-free athletes above 25.${ffmi(p.L)>25?' Your goal is past that line.':''}`);
+  }else $('scales').innerHTML=`<p class="note" style="font-size:15px">Add a height on the Now page, or on Setup, to see BMI and FFMI.</p>`;
+
+  /* ---- page 3: timeline ---- */
+  const dl=r=>`<dl>${r.map(([a,b])=>`<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl>`,flag=f=>f?`<div class="flag ${f[0]}">${f[1]}</div>`:'',land=(c,t)=>t==null?'–':f1(c+t*days);
+  const endBF=p.F/p.W*100,bfWk=(endBF-cur.bf)/wks,fWk=(p.F-cur.f)/wks,wWk=(p.W-cur.w)/wks,gWk=p.Gl/wks;
+  let cards=`<div style="--c:var(--bf)"><h3>Body fat</h3><div class="big">${f1(cur.bf)}% <small>→ ${f1(endBF)}%</small></div>${dl([
+    ['Change',`${sg(endBF-cur.bf,1)} pts`],['Per week',`${sg(bfWk)} pts`],['Your trend',tr.bf==null?'–':`${sg(tr.bf*7)} pts/wk`],['Trend lands at',tr.bf==null?'–':`${land(cur.bf,tr.bf)}%`]])}</div>`;
+  cards+=`<div style="--c:var(--fat)"><h3>Fat mass</h3><div class="big">${sg(fWk)} <small>${u}/wk</small></div>${dl([
+    [`Now (${N}-day avg)`,`${f1(cur.f)} ${u}`],['Plan ends at',`${f1(p.F)} ${u}`],['Net change',`${sg(p.F-cur.f,1)} ${u}`],['Total to burn',`${f1(p.Fl)} ${u}`],['Your trend',tr.f==null?'–':`${sg(tr.f*7)} ${u}/wk`],['Trend lands at',`${land(cur.f,tr.f)} ${u}`]])}
+    ${flag(p.Fl/wks>mF?['bad',`Needs ${(p.Fl/wks).toFixed(2)} ${u}/wk burned, over your ${mF} max. Push the date or raise the body fat goal.`]:p.Fl>0.05?['ok',`Within your ${mF} ${u}/wk max fat-loss rate.`]:gainF?['ok',`Fat rises ${f1(p.F-cur.f)} ${u}, the cost of the muscle you add.`]:'')}</div>`;
+  cards+=`<div style="--c:var(--lean)"><h3>Muscle to build</h3><div class="big">${sg(gWk)} <small>${u}/wk</small></div>${dl([
+    [`Lean now (${N}-day avg)`,`${f1(cur.l)} ${u}`],['Lean at target',`${f1(p.L)} ${u}`],['Net muscle added',`${sg(p.D,1)} ${u}`],['To offset fat loss',`${sg(p.offset,1)} ${u}`],['Total to build',`${sg(p.Gl,1)} ${u}`],['Your trend',tr.l==null?'–':`${sg(tr.l*7)} ${u}/wk`]])}
+    ${!addM&&p.offset>0.05?flag(['ok',`You already have the muscle you need. But burning ${f1(p.Fl)} ${u} of fat should cost about ${f1(p.offset)} ${u} of lean, so you still need to build ${(p.offset/wks).toFixed(2)} ${u}/wk just to stay even.`]):''}
+    ${gWk>mL+1e-6?flag(['bad',`Needs ${gWk.toFixed(2)} ${u}/wk, over your ${mL} max. Push the date, add less muscle, raise the body fat goal, or lower the fat-loss cost with high protein and a smaller deficit.`]):p.Gl>0.05?flag(['ok',`Within your ${mL} ${u}/wk max gain rate.`]):''}
+    ${p.loop>=.95?flag(['bad','The two costs multiply to nearly 1, so every pound of progress costs a pound back. Lower one of them on the Setup page.']):''}</div>`;
+  cards+=`<div style="--c:var(--wt)"><h3>Body weight</h3><div class="big">${sg(wWk)} <small>${u}/wk</small></div>${dl([
+    [`Now (${N}-day avg)`,`${f1(cur.w)} ${u}`],['Plan ends at',`${f1(p.W)} ${u}`],['Net change',`${sg(p.W-cur.w,1)} ${u}`],['Your trend',tr.w==null?'–':`${sg(tr.w*7)} ${u}/wk`],['Trend lands at',`${land(cur.w,tr.w)} ${u}`]])}</div>`;
+  $('need').innerHTML=cards;
+  const x0=+pd(list[0].d),x1=Math.max(+tgt,+last+DAY),P=(arr,get)=>list.map((e,i)=>[+pd(e.d),get?get(e):arr[i]]).filter(q=>q[1]!=null);
+  const path=(c,g)=>[[+last,c],[+tgt,g]];
+  $('c1')._cfg={dual:1,x0,x1,lines:[{axis:'L',color:'var(--lean)',dots:1,pts:P(0,e=>e.l)},{axis:'L',color:'var(--lean)',pts:P(sl)},{axis:'L',color:'var(--lean)',dash:1,goal:1,pts:path(cur.l,p.L)},
+    {axis:'R',color:'var(--fat)',dots:1,pts:P(0,e=>e.f)},{axis:'R',color:'var(--fat)',pts:P(sf)},{axis:'R',color:'var(--fat)',dash:1,goal:1,pts:path(cur.f,p.F)}]};
+  $('c2')._cfg={x0,x1,lines:[{axis:'L',color:'var(--wt)',dots:1,pts:P(0,e=>e.w)},{axis:'L',color:'var(--wt)',pts:P(sw)},{axis:'L',color:'var(--wt)',dash:1,goal:1,pts:path(cur.w,p.W)}]};
+  $('c3')._cfg={x0,x1,sfx:'%',lines:[{axis:'L',color:'var(--bf)',dots:1,pts:P(0,bfOf)},{axis:'L',color:'var(--bf)',pts:P(sb)},{axis:'L',color:'var(--bf)',dash:1,goal:1,pts:path(cur.bf,endBF)}]};
+  const day=r=>pd(r.d).toLocaleDateString('en',{weekday:'short',month:'short',day:'numeric'});
+  hover($('c1'),$('r1'),list,r=>`${day(r)}: lean ${f1(r.l)} ${u}, fat ${f1(r.f)} ${u}`);
+  hover($('c2'),$('r2'),list,r=>`${day(r)}: weight ${f1(r.w)} ${u}`);
+  hover($('c3'),$('r3'),list,r=>`${day(r)}: body fat ${f1(bfOf(r))}%`);
+  $('r2').textContent=`Plan ends at ${f1(p.W)} ${u}`;$('r3').textContent=`Plan ends at ${f1(endBF)}%`;
+
+  /* ---- page 4: food ---- */
+  const Wkg=cur.w*kgf,LBMkg=cur.l*kgf,Wlb=Wkg/KG;
+  const bmr=370+21.6*LBMkg,tdee=bmr*(+st.activity||1.55);
+  const eDay=((p.F-cur.f)*kgf*RHO_F+(p.L-cur.l)*kgf*RHO_L)/days,cal=tdee+eDay,cutting=eDay<0;
+  const pT=gpl*Wlb,pref=cl01(+st.carbFat||0,0,100)/100,rest=Math.max(0,cal-pT*4),floor=Math.min(rest,.5*Wkg*9);
+  const fatG=(floor+pref*(rest-floor))/9,carbG=(rest-fatG*9)/4;
+  $('o_carbFat').textContent=`${Math.round(carbG*4/(rest||1)*100)}% carbs · ${Math.round(fatG*9/(rest||1)*100)}% fat`;
+  $('nut').innerHTML=[
+    ['Calories per day',rn(cal),`Maintenance ≈ ${rn(tdee)}`],
+    [cutting?'Daily deficit':'Daily surplus',(eDay>0?'+':'−')+rn(Math.abs(eDay)),`${(Math.abs(eDay)/tdee*100).toFixed(0)}% of maintenance`],
+    ['Protein',`${rn(pT)} g`,`${out.protein} body weight · ${Math.round(pT*4/(cal||1)*100)}% of calories`],
+    ['Fat',`${rn(fatG)} g`,`${Math.round(fatG*9/(cal||1)*100)}% of calories`],
+    ['Carbs',`${rn(carbG)} g`,`${Math.round(carbG*4/(cal||1)*100)}% of calories${carbG<50?' · under ~50 g is usually ketogenic':''}`]
+  ].map(([a,b,c])=>`<div><div class="lbl">${a}</div><div class="big">${b}</div><div class="note">${c}</div></div>`).join('');
+  const tot=pT*4+fatG*9+carbG*4||1;
+  $('bar').innerHTML=[['Protein',pT*4,'var(--lean)'],['Fat',fatG*9,'var(--acc)'],['Carbs',carbG*4,'var(--plane)']].map(([n,c,col])=>`<span style="width:${c/tot*100}%;background:${col}${n==='Protein'?';color:#fff':''}">${c/tot>.12?n+' '+Math.round(c/tot*100)+'%':''}</span>`).join('');
+  const w=[];if(cal<bmr)w.push(`These calories are below your estimated resting burn (${rn(bmr)}). Consider a later date or a less aggressive goal.`);
+  if(cutting&&-eDay>.25*tdee)w.push('A deficit over 25% of maintenance usually costs more muscle than your cost setting assumes.');
+  if(rest<.5*Wkg*9)w.push('Protein leaves too few calories to cover a healthy minimum of dietary fat.');
+  $('nwarn').textContent=w.join(' ');
+  $('nnote').textContent=`Maintenance uses the Katch-McArdle formula on your lean mass (${rn(bmr)} kcal resting) × your activity level, so it can be off by 10–15%. If your trend runs faster or slower than planned, adjust the activity level. The surplus or deficit uses ${RHO_F.toLocaleString()} kcal per kg of fat and ${RHO_L.toLocaleString()} per kg of lean (Hall, 2008). Protein comes first at your setting; then fat gets at least 0.5 g per kg of body weight and the slider splits the rest. An estimate, not medical advice.`;
+
+  /* ---- page 5: setup ---- */
+  $('s_maxLean').max=u==='lb'?1.5:0.7;$('s_maxFat').max=u==='lb'?3:1.4;
+  const xNowL=cv.xL(cur.l),xGoalL=cv.xL(p.L),lx=hm?'Normalized FFMI':`Lean mass (${u})`;
+  $('k1')._cfg={xy:1,pts:cv.fl,fit:cv.fitF,color:'var(--fat)',xl:'Body fat % during the period',empty:'No fat-loss periods logged yet',marks:[{x:cur.bf,label:'Now',solid:1},{x:endBF,label:'Goal'}]};
+  $('k2')._cfg={xy:1,pts:cv.lg,fit:cv.fitL,color:'var(--lean)',xl:lx,empty:'No muscle-gain periods logged yet',marks:[{x:xNowL,label:'Now',solid:1},{x:xGoalL,label:'Goal'}]};
+  const f2=v=>v==null||!isFinite(v)?'–':v.toFixed(2);
+  $('k1t').innerHTML=cv.fitF?`Each dot is a ${look}-day period where you lost fat; darker dots are more recent. At <b>${f1(cur.bf)}%</b> body fat your history says each ${u} of fat lost costs <b>${f2(cl01(cv.fitF(cur.bf),-1,2))} ${u}</b> of lean. ${Math.abs(endBF-cur.bf)>.2?`At ${f1(endBF)}% it's <b>${f2(cl01(cv.fitF(endBF),-1,2))}</b>. `:''}${cv.fitF(endBF)>cv.fitF(cur.bf)+.02?'Fat loss gets more expensive the leaner you get.':''} The plan uses <b>${f2(cf)}</b> ${useC&&cfC!=null?'from this curve':'from your slider'}.`:`${cv.fl.length} fat-loss period${cv.fl.length===1?'':'s'} so far; the curve needs 3. The plan uses your slider, <b>${f2(cf)}</b>.`;
+  $('k2t').innerHTML=cv.fitL?`Each dot is a ${look}-day period where you gained lean. At <b>${f1(xNowL)}</b> ${hm?'FFMI':u+' lean'} your history says each ${u} of lean costs <b>${f2(cl01(cv.fitL(xNowL),-2,4))} ${u}</b> of fat. ${Math.abs(xGoalL-xNowL)>.05?`At your goal (${f1(xGoalL)}) it's <b>${f2(cl01(cv.fitL(xGoalL),-2,4))}</b>. `:''}${cv.fitL(xGoalL)>cv.fitL(xNowL)+.02?'Muscle gets more expensive the closer you get to your ceiling.':''} The plan uses <b>${f2(cl)}</b> ${useC&&clC!=null?'from this curve':'from your slider'}.`:`${cv.lg.length} muscle-gain period${cv.lg.length===1?'':'s'} so far; the curve needs 3. The plan uses your slider, <b>${f2(cl)}</b>.`;
+  $('kNote').textContent=`Periods are ${look} days long (the trend lookback slider). A curve is only trusted across the range your data covers; past that it holds its last value. With measured curves on, the plan uses each curve's value halfway between now and your goal; until a curve has 3 periods, it falls back to the slider.`;
+  CH.forEach(c=>draw(c,c._cfg||{}));
+}
+
+/* ---------- pages ---------- */
+function show(){const id=PAGES[location.hash.slice(1)]?location.hash.slice(1):'now';
+  document.querySelectorAll('.page').forEach(x=>x.classList.toggle('on',x.id==='p-'+id));
+  document.querySelectorAll('nav a').forEach(a=>{a.classList.toggle('on',a.dataset.p===id);a.toggleAttribute('aria-current',a.dataset.p===id)});
+  $('q').textContent=PAGES[id];CH.forEach(c=>draw(c,c._cfg||{}))}
+addEventListener('hashchange',()=>{show();scrollTo(0,0)});
+document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g)location.hash=g.dataset.go});
+CH=['c1','c2','c3','k1','k2'].map($);
+const ro=new ResizeObserver(()=>CH.forEach(c=>c._cfg&&draw(c,c._cfg)));CH.forEach(c=>ro.observe(c));
+
+/* ---------- page 1: weigh-in with auto-derivation ---------- */
+const F=['w','f','bf','l','b','m'],typed=new Set();
+const RULES=[[['w','f'],'l',v=>v.w-v.f],[['w','l'],'f',v=>v.w-v.l],[['f','l'],'w',v=>v.f+v.l],[['w','f'],'bf',v=>v.f/v.w*100],
+  [['w','bf'],'f',v=>v.w*v.bf/100],[['f','bf'],'w',v=>v.f/(v.bf/100)],[['l','bf'],'w',v=>v.l/(1-v.bf/100)],
+  [['l','b'],'m',v=>v.l-v.b],[['m','b'],'l',v=>v.m+v.b],[['l','m'],'b',v=>v.l-v.m]];
+let boneCarried=false;
+function derive(){const v={},E=[...A().entries].sort((a,b)=>a.d<b.d?-1:1);for(const k of F)if(typed.has(k)){const n=num($('x_'+k).value);if(n!=null)v[k]=n}
+  boneCarried=false;
+  for(let pass=0;pass<2;pass++){let ch=true;while(ch){ch=false;for(const[need,out,fn]of RULES)if(v[out]==null&&need.every(n=>v[n]!=null)){const r=fn(v);if(isFinite(r)){v[out]=r;ch=true}}}
+    if(pass===0&&v.b==null){const b=lastBone(E.filter(e=>e.d<=$('fd').value))??lastBone(E);if(b!=null){v.b=b;boneCarried=true}}}
+  for(const k of F){const el=$('x_'+k),lab=el.closest('label');if(typed.has(k)){lab.classList.remove('calc');continue}
+    const has=v[k]!=null;el.value=has?(+v[k].toFixed(1)):'';lab.classList.toggle('calc',has)}
+  $('boneTag').textContent=boneCarried?'from last weigh-in':'calculated';
+  return v}
+F.forEach(k=>$('x_'+k).addEventListener('input',e=>{e.target.value===''?typed.delete(k):typed.add(k);derive()}));
+function clearForm(){typed.clear();F.forEach(k=>$('x_'+k).value='');derive()}
+function fill(d){const e=A().entries.find(x=>x.d===d);typed.clear();F.forEach(k=>$('x_'+k).value='');
+  if(e){$('x_w').value=e.w;$('x_f').value=e.f;typed.add('w');typed.add('f');if(e.l!=null&&Math.abs(e.w-e.f-e.l)>.05){$('x_l').value=e.l;typed.add('l')}if(e.s!=null){$('x_b').value=e.s;typed.add('b')}}derive()}
+$('fd').value=iso(today());
+$('fd').addEventListener('change',()=>fill($('fd').value));
+$('f').addEventListener('submit',ev=>{ev.preventDefault();const v=derive(),d=$('fd').value;
+  if(!d||v.w==null||v.f==null){$('msg').textContent='Need enough to work out weight and fat mass, for example weight + body fat %, or fat + lean.';return}
+  const e={d,w:+v.w.toFixed(1),f:+v.f.toFixed(1),l:+(v.l??v.w-v.f).toFixed(1),s:typed.has('b')||(!boneCarried&&v.b!=null)?+v.b.toFixed(1):null};
+  const E=A().entries,i=E.findIndex(x=>x.d===d);i>=0?E[i]=e:E.push(e);save();render();
+  $('msg').textContent=who==='guest'?'Using these numbers for this spot check. Not saved.':`${i>=0?'Updated':'Saved'} ${pd(d).toLocaleDateString('en',{month:'short',day:'numeric'})}.`;clearForm()});
+$('tb').addEventListener('click',ev=>{const d=ev.target.dataset.del;if(!d)return;const E=A().entries,i=E.findIndex(x=>x.d===d);lastDel=E.splice(i,1)[0];save();render();$('undo').hidden=false});
+$('undo').addEventListener('click',()=>{if(lastDel){A().entries.push(lastDel);lastDel=null;save();render()}$('undo').hidden=true});
+/* height on Now page: overrides Setup for this session only */
+['n_ft','n_in','n_cm'].forEach(id=>$(id).addEventListener('input',()=>{hOv[who]=cmOf($('n_ft').value,$('n_in').value,$('n_cm').value,A().settings.unit==='kg');render()}));
+const clearHOv=()=>['n_ft','n_in','n_cm'].forEach(id=>$(id).value='');
+
+/* ---------- profile switch ---------- */
+$('who').addEventListener('change',e=>{who=e.target.value;lastDel=null;$('undo').hidden=true;clearHOv();$('msg').textContent='';showSet();render();clearForm()});
+
+/* ---------- settings ---------- */
+function showSet(){const st=A().settings;for(const k in DEF){const el=$('s_'+k);if(el)el.value=st[k]}
+  const h=num(st.height);if(h){const[ft,i]=ftin(h);$('h_ft').value=ft;$('h_in').value=i;$('h_cm').value=Math.round(h)}else['h_ft','h_in','h_cm'].forEach(id=>$(id).value='')}
+document.addEventListener('input',e=>{const id=e.target.id;if(!id.startsWith('s_'))return;const k=id.slice(2);if(!(k in DEF))return;A().settings[k]=e.target.value;save();render()});
+['h_ft','h_in','h_cm'].forEach(id=>$(id).addEventListener('input',()=>{const st=A().settings,c=cmOf($('h_ft').value,$('h_in').value,$('h_cm').value,st.unit==='kg');st.height=c?+c.toFixed(1):'';save();render()}));
+$('units').addEventListener('click',e=>{const to=e.target.dataset.u,D_=A(),from=D_.settings.unit;if(!to||to===from)return;const fx=to==='kg'?KG:1/KG,cv=v=>v==null||v===''?v:+(+v*fx).toFixed(2);
+  D_.entries=D_.entries.map(x=>({d:x.d,w:cv(x.w),f:cv(x.f),l:cv(x.l),s:cv(x.s)}));for(const k of['maxLean','maxFat','muscleAdd'])D_.settings[k]=cv(D_.settings[k]);
+  D_.settings.unit=to;save();showSet();render();clearForm()});
+$('src').addEventListener('click',e=>{const s=e.target.dataset.s;if(!s)return;const st=A().settings;if(s==='slider'&&st.costSrc==='curve'){st.costFat=+(+$('s_costFat').value).toFixed(2);st.costLean=+(+$('s_costLean').value).toFixed(2)}st.costSrc=s;save();showSet();render()});
+$('reset').addEventListener('click',()=>{const D_=A(),o=D_.settings;D_.settings={...DEF,name:o.name,height:o.height,unit:o.unit};if(o.unit==='kg'){D_.settings.maxLean=+(DEF.maxLean*KG).toFixed(2);D_.settings.maxFat=+(DEF.maxFat*KG).toFixed(2)}save();showSet();render()});
+
+/* ---------- backup (saved profile only) ---------- */
+$('copy').addEventListener('click',async()=>{const t=JSON.stringify(S);$('bk').value=t;try{await navigator.clipboard.writeText(t);$('bmsg').textContent='Copied.'}catch(e){$('bk').select();$('bmsg').textContent='Selected. Copy it from the box.'}});
+$('restore').addEventListener('click',()=>{try{const p=JSON.parse($('bk').value);if(!Array.isArray(p.entries))throw 0;S={entries:p.entries,settings:{...DEF,...p.settings}};who='me';$('who').value='me';try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}showSet();render();$('bmsg').textContent=`Restored ${p.entries.length} weigh-ins to ${S.settings.name}.`}catch(e){$('bmsg').textContent='That doesn’t look like a backup from this app.'}});
+
+showSet();render();show();derive();
+}
+</script>
+</body>
+</html>
