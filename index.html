@@ -74,6 +74,8 @@ input[type=date]::-webkit-date-and-time-value{text-align:start}
 #msg{min-height:1.4em;margin-top:8px;font-size:14px}
 .corr{margin-top:12px;font-size:15px;font-variant-numeric:tabular-nums}.corr:empty{display:none}
 .corr b{color:var(--calc)}
+.nag{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;background:var(--acc);color:#111;padding:10px 14px;border-radius:6px;margin:0 0 18px;font-size:15px;font-weight:500}
+.nag[hidden]{display:none}.nag button{border-color:#111;color:#111;background:#fff}
 .cbs{display:grid;gap:14px}
 .cbt{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;font-size:15px;margin-bottom:5px}.cbt span{color:var(--mute);font-variant-numeric:tabular-nums}
 .cbar{display:flex;height:42px;border-radius:4px;overflow:hidden;min-width:40px}
@@ -88,6 +90,7 @@ td button{min-height:36px;padding:4px 10px;font-size:14px;border-color:var(--lin
 <main>
 <div class="page" id="p-now">
   <section style="border:0"><div class="wrap">
+    <div id="bkNag" class="nag" hidden><span id="bkNagT"></span><button type="button" data-go="setup">Back up now</button></div>
     <h2>Today's scale reading</h2>
     <p class="note" style="margin-top:-8px">Type what your bathroom scale shows. Anything that can be worked out from the rest fills itself in, and the app corrects it against your DEXA scan.</p>
     <form id="f" autocomplete="off">
@@ -248,6 +251,8 @@ td button{min-height:36px;padding:4px 10px;font-size:14px;border-color:var(--lin
 .seg{display:inline-flex;border:1px solid var(--ink);border-radius:4px;overflow:hidden}.seg button{border:0;border-radius:0;min-width:64px}.seg button.on{background:var(--ink);color:var(--bg)}
 textarea{width:100%;min-height:100px;font:13px/1.4 ui-monospace,monospace;padding:10px;border:1px solid var(--line);border-radius:4px;background:var(--bg);color:var(--ink)}
 .row{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 16px;align-items:center}
+.filebtn{display:inline-flex;align-items:center;min-height:44px;padding:8px 16px;border:1px solid var(--ink);border-radius:4px;cursor:pointer;color:var(--ink);font-size:16px}
+.filebtn:focus-within{outline:3px solid var(--acc);outline-offset:2px}
 </style>
 <div class="page" id="p-setup">
   <section style="border:0"><div class="wrap">
@@ -311,9 +316,14 @@ textarea{width:100%;min-height:100px;font:13px/1.4 ui-monospace,monospace;paddin
   </div></section>
   <section><div class="wrap">
     <h2>Backup</h2>
-    <p class="note">Your data lives in this browser only. Copy a backup now and then; paste one here and press Restore to bring it back.</p>
-    <textarea id="bk" spellcheck="false" aria-label="Backup data"></textarea>
-    <div class="row" style="margin-top:12px"><button id="copy" type="button">Copy backup</button><button id="restore" type="button">Restore from box</button><span id="bmsg" class="note"></span></div>
+    <p id="bkStatus" style="font-size:16px;font-weight:500;margin:0 0 6px"></p>
+    <p class="note" style="margin:0 0 12px">Your log and DEXA scans live only inside this phone's browser. Save a backup file to iCloud Drive or Files once a week; it holds everything, and Restore brings it all back on any phone or browser.</p>
+    <div class="row"><button id="saveFile" type="button" class="save">Save backup file</button><label class="filebtn">Restore from file<input type="file" id="bkFile" accept=".json,application/json,text/plain" hidden></label></div>
+    <p id="bmsg" class="note" style="min-height:1.4em" role="status"></p>
+    <details><summary style="cursor:pointer;font-weight:500;min-height:44px;display:flex;align-items:center">Copy and paste instead</summary>
+      <textarea id="bk" spellcheck="false" aria-label="Backup data"></textarea>
+      <div class="row" style="margin-top:12px"><button id="copy" type="button">Copy backup</button><button id="restore" type="button">Restore from box</button></div>
+    </details>
   </div></section>
 </div>
 </main>
@@ -348,7 +358,7 @@ let S={entries:[],settings:{...DEF}},lastDel=null,who='me';
 const CAL0=[{d:'2026-03-02',w:209.6,sf:57.64,sb:7.6,df:34.1648,db:5.93}];
 S.v=2;S.calib=CAL0.map(c=>({...c}));S.corrOn=true;
 try{const raw=localStorage.getItem(K);if(raw){const p=JSON.parse(raw);const s={...p.settings};for(const k of Object.keys(s))if(!(k in DEF))delete s[k];S.settings={...DEF,...s};
-  if(p.v===2){S.entries=p.entries||[];if(Array.isArray(p.calib))S.calib=p.calib;if(p.corrOn===false)S.corrOn=false}
+  if(p.v===2){S.entries=p.entries||[];if(Array.isArray(p.calib))S.calib=p.calib;if(p.corrOn===false)S.corrOn=false;if(p.lastBackup)S.lastBackup=p.lastBackup}
   else if((p.entries||[]).length){/* older logs used uncorrected numbers: start fresh, keep a copy */localStorage.setItem(K+'.old',raw);localStorage.setItem(K,JSON.stringify(S))}}}catch(e){}
 const G={entries:[],settings:{...DEF,name:'Guest',height:'',unit:S.settings.unit}};
 const hOv={me:null,guest:null};
@@ -471,6 +481,12 @@ function correctList(raw){const M=corrModel();let lastB=null;
   return raw.map(e=>{const bfr=e.f/e.w*100,bfc=cl01(M.bf(bfr),2,60),f=e.w*bfc/100;
     if(e.s!=null)lastB=e.s*M.br;const b=lastB;return{d:e.d,w:e.w,f,l:e.w-f,s:e.s!=null?b:null,b,ls:b!=null?e.w-f-b:e.w-f,rawBF:bfr,se:M.se(bfr),raw:e}})}
 
+/* backup status + weekly reminder (saved profile only) */
+let persisted=null;
+function renderBk(){const n=(S.entries||[]).length,lb=S.lastBackup?Math.round((today()-pd(S.lastBackup))/DAY):null;
+  $('bkStatus').textContent=(lb==null?'No backup saved yet.':lb===0?'Last backup: today.':`Last backup: ${lb} day${lb===1?'':'s'} ago.`)+(persisted===true?' The browser has marked this storage as protected.':'');
+  const due=who==='me'&&n>=3&&(lb==null||lb>=7);$('bkNag').hidden=!due;
+  if(due)$('bkNagT').textContent=lb==null?`You have ${n} weigh-ins and no backup yet.`:`Last backup was ${lb} days ago.`}
 function renderCal(M,u,rawNow){const fx=u==='lb'?1:KG,v=x=>f1(x*fx);
   let nx='';if(M.on&&M.n){const need=LAM/2-M.sxx;
     if(need>0){const d=Math.sqrt(need*(M.n+1)/M.n),lo=M.mx-d,hi=M.mx+d;
@@ -485,6 +501,7 @@ function renderCal(M,u,rawNow){const fx=u==='lb'?1:KG,v=x=>f1(x*fx);
 let CH=[];
 function render(){
   const D_=A(),st=D_.settings,u=st.unit,empty=!D_.entries.length,list=correctList([...D_.entries].sort((a,b)=>a.d<b.d?-1:1)),M=corrModel();
+  renderBk();
   renderCal(M,u,list.length?smooth(list,e=>e.rawBF,Math.max(1,+st.smooth||7)).at(-1):null);
   document.body.classList.toggle('kg',u==='kg');document.body.classList.toggle('guest',who==='guest');document.body.classList.toggle('nodata',empty);
   document.querySelectorAll('.u').forEach(e=>e.textContent=u);
@@ -678,14 +695,28 @@ $('src').addEventListener('click',e=>{const s=e.target.dataset.s;if(!s)return;co
 $('reset').addEventListener('click',()=>{const D_=A(),o=D_.settings;D_.settings={...DEF,name:o.name,height:o.height,unit:o.unit};if(o.unit==='kg'){D_.settings.maxLean=+(DEF.maxLean*KG).toFixed(2);D_.settings.maxFat=+(DEF.maxFat*KG).toFixed(2)}save();showSet();render()});
 
 /* ---------- backup (saved profile only) ---------- */
-$('copy').addEventListener('click',async()=>{const t=JSON.stringify(S);$('bk').value=t;try{await navigator.clipboard.writeText(t);$('bmsg').textContent='Copied.'}catch(e){$('bk').select();$('bmsg').textContent='Selected. Copy it from the box.'}});
+$('copy').addEventListener('click',async()=>{const t=JSON.stringify(S);$('bk').value=t;try{await navigator.clipboard.writeText(t);$('bmsg').textContent='Copied. Paste it somewhere safe, like a note.';markBackedUp()}catch(e){$('bk').select();$('bmsg').textContent='Selected. Copy it from the box.'}});
 $('corrSeg').addEventListener('click',e=>{const c=e.target.dataset.c;if(c==null)return;S.corrOn=c==='1';try{localStorage.setItem(K,JSON.stringify(S))}catch(x){}render();derive()});
 $('calT').addEventListener('click',e=>{const i=e.target.dataset.cdel;if(i==null)return;S.calib.splice(+i,1);try{localStorage.setItem(K,JSON.stringify(S))}catch(x){}render();derive()});
 $('c_add').addEventListener('click',()=>{const fx=A().settings.unit==='lb'?1:1/KG,g=id=>num($(id).value),d=$('c_d').value,w=g('c_w'),sf=g('c_sf'),sb=g('c_sb'),df=g('c_df'),db=g('c_db');
   if(!d||[w,sf,sb,df,db].some(x=>x==null||x<=0)){$('c_msg').textContent='Fill in every field to add a scan.';return}
   S.calib=(S.calib||[]).filter(c=>c.d!==d);S.calib.push({d,w:w*fx,sf:sf*fx,sb:sb*fx,df:df*fx,db:db*fx});S.calib.sort((a,b)=>a.d<b.d?-1:1);
   try{localStorage.setItem(K,JSON.stringify(S))}catch(x){}['c_d','c_w','c_sf','c_sb','c_df','c_db'].forEach(id=>$(id).value='');$('c_msg').textContent='Scan added. All readings are re-corrected.';render();derive()});
-$('restore').addEventListener('click',()=>{try{const p=JSON.parse($('bk').value);if(!Array.isArray(p.entries))throw 0;S={v:2,entries:p.entries,settings:{...DEF,...p.settings},calib:Array.isArray(p.calib)?p.calib:CAL0.map(c=>({...c})),corrOn:p.corrOn!==false};who='me';$('who').value='me';try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}showSet();render();$('bmsg').textContent=`Restored ${p.entries.length} weigh-ins to ${S.settings.name}.`}catch(e){$('bmsg').textContent='That doesn’t look like a backup from this app.'}});
+function restoreFrom(text){try{const p=JSON.parse(text);if(!Array.isArray(p.entries))throw 0;
+    S={v:2,entries:p.entries,settings:{...DEF,...p.settings},calib:Array.isArray(p.calib)?p.calib:CAL0.map(c=>({...c})),corrOn:p.corrOn!==false,lastBackup:p.lastBackup||iso(today())};
+    who='me';$('who').value='me';try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}showSet();render();
+    $('bmsg').textContent=`Restored ${p.entries.length} weigh-ins and ${S.calib.length} DEXA scan${S.calib.length===1?'':'s'} to ${S.settings.name}.`}
+  catch(e){$('bmsg').textContent='That doesn\u2019t look like a backup from this app.'}}
+$('restore').addEventListener('click',()=>restoreFrom($('bk').value));
+$('bkFile').addEventListener('change',async e=>{const f=e.target.files&&e.target.files[0];if(!f)return;try{restoreFrom(await f.text())}catch(x){$('bmsg').textContent='Couldn\u2019t read that file.'}e.target.value=''});
+const markBackedUp=()=>{S.lastBackup=iso(today());try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}render()};
+$('saveFile').addEventListener('click',async()=>{const name=`body-recomp-backup-${iso(today())}.json`,file=new File([JSON.stringify({...S,savedAt:new Date().toISOString()})],name,{type:'application/json'});
+  try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:name});$('bmsg').textContent='Backup handed to the share sheet. Pick Save to Files (iCloud Drive) to keep it.'}
+    else{const a=document.createElement('a'),url=URL.createObjectURL(file);a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),4000);$('bmsg').textContent=`Saved ${name} to your downloads.`}
+    markBackedUp()}
+  catch(e){$('bmsg').textContent=e&&e.name==='AbortError'?'Backup cancelled.':'This browser blocked the file. Use Copy and paste instead.'}});
+/* ask the browser not to clear this storage when space runs low */
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist().then(ok=>{persisted=ok;renderBk()}).catch(()=>{})}catch(e){}
 
 showSet();render();show();derive();
 }
