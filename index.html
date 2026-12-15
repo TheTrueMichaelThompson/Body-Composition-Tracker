@@ -72,6 +72,8 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;max-width
 input[type=date]::-webkit-date-and-time-value{text-align:start}
 .save{background:var(--acc);border-color:#111;color:#111;font-weight:700}
 #msg{min-height:1.4em;margin-top:8px;font-size:14px}
+.corr{margin-top:12px;font-size:15px;font-variant-numeric:tabular-nums}.corr:empty{display:none}
+.corr b{color:var(--calc)}
 .cbs{display:grid;gap:14px}
 .cbt{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;font-size:15px;margin-bottom:5px}.cbt span{color:var(--mute);font-variant-numeric:tabular-nums}
 .cbar{display:flex;height:42px;border-radius:4px;overflow:hidden;min-width:40px}
@@ -86,21 +88,21 @@ td button{min-height:36px;padding:4px 10px;font-size:14px;border-color:var(--lin
 <main>
 <div class="page" id="p-now">
   <section style="border:0"><div class="wrap">
-    <h2>Today's numbers</h2>
-    <p class="note" style="margin-top:-8px">Fill in what your scale gives you. Anything that can be worked out from the rest fills itself in.</p>
+    <h2>Today's scale reading</h2>
+    <p class="note" style="margin-top:-8px">Type what your bathroom scale shows. Anything that can be worked out from the rest fills itself in, and the app corrects it against your DEXA scan.</p>
     <form id="f" autocomplete="off">
       <label>Date<input type="date" id="fd" required></label>
       <label>Height<span class="tag" id="hTag">from Setup</span>
         <span class="hin imp"><input type="number" inputmode="numeric" id="n_ft" placeholder="ft" aria-label="Height feet"><input type="number" step="0.5" inputmode="decimal" id="n_in" placeholder="in" aria-label="Height inches"></span>
         <span class="hin met"><input type="number" inputmode="decimal" id="n_cm" placeholder="cm" aria-label="Height centimetres"></span></label>
-      <label>Weight (<span class="u">lb</span>)<span class="tag">calculated</span><input type="number" step="0.1" inputmode="decimal" id="x_w"></label>
-      <label>Fat mass (<span class="u">lb</span>)<span class="tag">calculated</span><input type="number" step="0.1" inputmode="decimal" id="x_f"></label>
-      <label>Body fat %<span class="tag">calculated</span><input type="number" step="0.1" inputmode="decimal" id="x_bf"></label>
-      <label>Lean mass (<span class="u">lb</span>)<span class="tag">calculated</span><input type="number" step="0.1" inputmode="decimal" id="x_l"></label>
-      <label>Skeletal (bone) mass (<span class="u">lb</span>)<span class="tag" id="boneTag">calculated</span><input type="number" step="0.1" inputmode="decimal" id="x_b"></label>
-      <label>Muscle mass (<span class="u">lb</span>)<span class="tag">calculated</span><input type="number" step="0.1" inputmode="decimal" id="x_m"></label>
+      <label>Weight (<span class="u">lb</span>)<span class="tag">calculated</span><input type="number" step="any" inputmode="decimal" id="x_w"></label>
+      <label>Fat mass (<span class="u">lb</span>)<span class="tag">calculated</span><input type="number" step="any" inputmode="decimal" id="x_f"></label>
+      <label>Body fat %<span class="tag">calculated</span><input type="number" step="any" inputmode="decimal" id="x_bf"></label>
+      <label>Lean mass (<span class="u">lb</span>)<span class="tag">calculated</span><input type="number" step="any" inputmode="decimal" id="x_l"></label>
+      <label>Skeletal (bone) mass (<span class="u">lb</span>)<span class="tag" id="boneTag">calculated</span><input type="number" step="any" inputmode="decimal" id="x_b"></label>
       <button class="save" type="submit" id="saveBtn">Save weigh-in</button>
     </form>
+    <div id="corrOut" class="corr" aria-live="polite"></div>
     <div id="msg" role="status"></div>
   </div></section>
   <section class="nd"><div class="wrap">
@@ -111,7 +113,7 @@ td button{min-height:36px;padding:4px 10px;font-size:14px;border-color:var(--lin
   <section><div class="wrap">
     <h2 id="logH">Log</h2>
     <div style="margin:0 0 10px"><button id="undo" type="button" hidden>Undo delete</button></div>
-    <table class="stack"><thead><tr><th>Date</th><th>Weight</th><th>Fat</th><th>Body fat</th><th>Lean</th><th>Bone</th><th></th></tr></thead><tbody id="tb"></tbody></table>
+    <table class="stack"><thead><tr><th>Date</th><th>Weight</th><th>Body fat</th><th>Fat</th><th>Lean</th><th>Bone</th><th>Scale said</th><th></th></tr></thead><tbody id="tb"></tbody></table>
     <p class="note" id="empty">No weigh-ins yet.</p>
     <div class="next"><button type="button" data-go="goals">Next: your goals</button></div>
   </div></section>
@@ -259,6 +261,26 @@ textarea{width:100%;min-height:100px;font:13px/1.4 ui-monospace,monospace;paddin
     <div class="row"><span>Units</span><div class="seg" id="units"><button type="button" data-u="lb">lb</button><button type="button" data-u="kg">kg</button></div><span class="note">Switching converts the logged data and limits.</span></div>
   </div></section>
   <section><div class="wrap">
+    <h2>Scale correction</h2>
+    <div class="row"><span>Correct scale readings</span><div class="seg" id="corrSeg"><button type="button" data-c="1">On</button><button type="button" data-c="0">Off</button></div></div>
+    <p id="corrSum" style="margin:0 0 8px;font-size:15px"></p>
+    <p id="nextScan" style="margin:0 0 12px;font-size:15px;font-weight:500"></p>
+    <table class="stack"><thead><tr><th>DEXA date</th><th>Weight</th><th>Scale body fat</th><th>DEXA body fat</th><th>Scale bone</th><th>DEXA bone</th><th></th></tr></thead><tbody id="calT"></tbody></table>
+    <details style="margin-top:14px"><summary style="cursor:pointer;font-weight:500;min-height:44px;display:flex;align-items:center">Add a DEXA scan</summary>
+      <p class="note">Weigh in on the bathroom scale right before the scan, under the same conditions as your morning weigh-ins (fasted, after the bathroom).</p>
+      <div id="calF" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;align-items:end">
+        <label>Scan date<input type="date" id="c_d"></label>
+        <label>Weight (<span class="u">lb</span>)<input type="number" step="any" inputmode="decimal" id="c_w"></label>
+        <label>Scale fat mass (<span class="u">lb</span>)<input type="number" step="any" inputmode="decimal" id="c_sf"></label>
+        <label>Scale bone (<span class="u">lb</span>)<input type="number" step="any" inputmode="decimal" id="c_sb"></label>
+        <label>DEXA fat mass (<span class="u">lb</span>)<input type="number" step="any" inputmode="decimal" id="c_df"></label>
+        <label>DEXA bone (<span class="u">lb</span>)<input type="number" step="any" inputmode="decimal" id="c_db"></label>
+        <button type="button" id="c_add">Add scan</button>
+      </div>
+      <p class="note" id="c_msg"></p>
+    </details>
+  </div></section>
+  <section><div class="wrap">
     <h2>Limits</h2>
     <div class="sets">
       <label class="sl"><span class="top">Max lean gain per week <output id="o_maxLean"></output></span><input type="range" min="0" max="1.5" step="0.05" id="s_maxLean"></label>
@@ -322,7 +344,12 @@ const PAGES={now:'What do you know about your body right now?',goals:'What are y
 
 /* profiles: "me" is saved; "guest" lives in memory only */
 let S={entries:[],settings:{...DEF}},lastDel=null,who='me';
-try{const raw=localStorage.getItem(K);if(raw){const p=JSON.parse(raw);S.entries=p.entries||[];const s={...p.settings};for(const k of Object.keys(s))if(!(k in DEF))delete s[k];S.settings={...DEF,...s}}}catch(e){}
+/* DEXA calibration scans, stored in lb. 3/2/26: bathroom scale right before a DEXA, both fasted at ~7am. */
+const CAL0=[{d:'2026-03-02',w:209.6,sf:57.64,sb:7.6,df:34.1648,db:5.93}];
+S.v=2;S.calib=CAL0.map(c=>({...c}));S.corrOn=true;
+try{const raw=localStorage.getItem(K);if(raw){const p=JSON.parse(raw);const s={...p.settings};for(const k of Object.keys(s))if(!(k in DEF))delete s[k];S.settings={...DEF,...s};
+  if(p.v===2){S.entries=p.entries||[];if(Array.isArray(p.calib))S.calib=p.calib;if(p.corrOn===false)S.corrOn=false}
+  else if((p.entries||[]).length){/* older logs used uncorrected numbers: start fresh, keep a copy */localStorage.setItem(K+'.old',raw);localStorage.setItem(K,JSON.stringify(S))}}}catch(e){}
 const G={entries:[],settings:{...DEF,name:'Guest',height:'',unit:S.settings.unit}};
 const hOv={me:null,guest:null};
 const A=()=>who==='me'?S:G;
@@ -368,7 +395,7 @@ function draw(svg,cfg){
   const W=svg.clientWidth;if(!W||!cfg.lines)return;const H=+svg.getAttribute('height'),m={t:14,r:cfg.dual?46:14,b:28,l:46};
   svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
   const X=t=>m.l+(t-cfg.x0)/(cfg.x1-cfg.x0)*(W-m.l-m.r),ax={};
-  for(const a of['L','R']){const v=cfg.lines.filter(l=>l.axis===a).flatMap(l=>l.pts.map(p=>p[1]));if(!v.length)continue;
+  for(const a of['L','R']){const v=cfg.lines.filter(l=>l.axis===a).flatMap(l=>l.pts.flatMap(p=>p.slice(1)));if(!v.length)continue;
     let lo=Math.min(...v),hi=Math.max(...v);const pad=(hi-lo)*.1||1;lo-=pad;hi+=pad;const tk=niceTicks(lo,hi,H>300?5:4);
     ax[a]={tk,Y:y=>m.t+(hi-y)/(hi-lo)*(H-m.t-m.b)}}
   let g='';const L=ax.L,R=ax.R,sfx=cfg.sfx||'';
@@ -380,6 +407,7 @@ function draw(svg,cfg){
   const tx=X(+today());g+=`<line x1="${tx}" x2="${tx}" y1="${m.t}" y2="${H-m.b}" stroke="var(--mute)" stroke-dasharray="2 3"/><text x="${tx+4}" y="${m.t+10}">Today</text>`;
   const gx=X(cfg.x1);g+=`<line x1="${gx}" x2="${gx}" y1="${m.t}" y2="${H-m.b}" stroke="var(--ink)" stroke-width="1.5"/><text x="${gx-4}" y="${m.t+10}" text-anchor="end" style="fill:var(--ink);font-weight:700">Target</text>`;
   for(const l of cfg.lines){const Y=ax[l.axis].Y;
+    if(l.band){if(l.pts.length>1)g+=`<path d="${l.pts.map((p,i)=>(i?'L':'M')+X(p[0]).toFixed(1)+','+Y(p[2]).toFixed(1)).join('')}${[...l.pts].reverse().map(p=>'L'+X(p[0]).toFixed(1)+','+Y(p[1]).toFixed(1)).join('')}Z" fill="${l.color}" opacity=".16"/>`;continue}
     if(l.dots)g+=l.pts.map(p=>`<circle cx="${X(p[0])}" cy="${Y(p[1])}" r="2.6" fill="${l.color}" opacity=".35"/>`).join('');
     else if(l.pts.length>1)g+=`<path d="${l.pts.map((p,i)=>(i?'L':'M')+X(p[0]).toFixed(1)+','+Y(p[1]).toFixed(1)).join('')}" fill="none" stroke="${l.color}" stroke-width="${l.dash?2:2.6}" ${l.dash?'stroke-dasharray="6 5"':''} stroke-linejoin="round"/>`;
     if(l.goal){const p=l.pts.at(-1);g+=`<circle cx="${X(p[0])}" cy="${Y(p[1])}" r="5" fill="var(--bg)" stroke="${l.color}" stroke-width="2.5"/>`}}
@@ -413,7 +441,7 @@ function hover(svg,out,rows,fmt){svg.onpointermove=e=>{if(!rows.length||!svg._X)
 function comp(lbl,fat,lean,bone,max,u){const tot=fat+lean,mus=bone!=null?lean-bone:lean;
   const seg=[['',fat,'var(--fat)'],['',mus,'var(--lean)']];if(bone!=null)seg.push(['bn',bone,'var(--bone)']);
   return `<div><div class="cbt"><b>${lbl}</b><span>${f1(tot)} ${u} · ${f1(fat/tot*100)}% fat</span></div><div class="cbar" style="width:${(tot/max*100).toFixed(1)}%">${seg.map(([c,v,col])=>`<span class="${c}" style="flex:${Math.max(0,v)};background:${col}">${v/tot>.09?f1(v):''}</span>`).join('')}</div></div>`}
-const legend=bone=>`<span><i style="background:var(--fat)"></i>Fat</span><span><i style="background:var(--lean)"></i>${bone?'Muscle (lean − bone)':'Lean'}</span>${bone?'<span><i style="background:var(--bone)"></i>Bone</span>':''}`;
+const legend=bone=>`<span><i style="background:var(--fat)"></i>Fat</span><span><i style="background:var(--lean)"></i>Lean (muscle, organs, water)</span>${bone?'<span><i style="background:var(--bone)"></i>Bone</span>':''}`;
 /* zone scale for BMI / FFMI */
 function scale(title,lo,hi,zones,now,goal,note){const P=v=>cl01((v-lo)/(hi-lo)*100,0,100);
   return `<div class="sc"><h3>${title}<span>${f1(now)} → ${f1(goal)}</span></h3><div class="zone">${zones.map(([a,b,t,o])=>`<span style="flex:${b-a};background:color-mix(in srgb,var(--ink) ${o}%,var(--bg))">${t}</span>`).join('')}
@@ -422,9 +450,42 @@ function scale(title,lo,hi,zones,now,goal,note){const P=v=>cl01((v-lo)/(hi-lo)*1
 const ftin=cm=>{const t=cm/2.54;let ft=Math.floor(t/12),i=Math.round((t-ft*12)*2)/2;if(i>=12){ft++;i-=12}return[ft,i]};
 const cmOf=(ft,inch,cm,metric)=>{if(metric){const c=num(cm);return c&&c>50?c:null}const f=num(ft),i=num(inch);if(f==null&&i==null)return null;const t=((f||0)*12+(i||0))*2.54;return t>50?t:null};
 
+/* Scale → DEXA correction: a line  DEXA% = a + b × scale%.
+   Each DEXA/scale pair carries about SIG points of noise (DEXA precision plus that morning's scale reading).
+   The slope starts at 1: published foot-to-foot BIA vs DXA slopes cluster near 1 (roughly 0.9–1.15, so TAU ≈ 0.15),
+   and it moves toward your own data as your scans spread out. LAM = how much spread the published slope is "worth":
+   (1.2/0.15)² = 64 points², about two scans 11 points apart. Below that, published studies outweigh your scans. */
+const SIG=1.2,TAU=.15,LAM=(SIG/TAU)**2;
+function corrModel(){const cal=S.calib||[],n=cal.length,on=S.corrOn!==false&&n>0;
+  const xs=cal.map(c=>c.sf/c.w*100),ys=cal.map(c=>c.df/c.w*100),br=n?cal.reduce((a,c)=>a+c.db/c.sb,0)/n:1;
+  if(!on)return{on,n,br:1,bf:x=>x,se:()=>0,txt:n?'Correction is off: numbers are straight from the scale.':'No DEXA scans yet, so readings are used as-is.'};
+  const mx=xs.reduce((a,b)=>a+b,0)/n,my=ys.reduce((a,b)=>a+b,0)/n;let sxx=0,sxy=0;xs.forEach((x,i)=>{sxx+=(x-mx)**2;sxy+=(x-mx)*(ys[i]-my)});
+  const b=(sxy+LAM)/(sxx+LAM),a=my-b*mx,vb=SIG*SIG/(sxx+LAM),share=sxx/(sxx+LAM),gap=mx-my;
+  const bf=x=>a+b*x,se=x=>Math.sqrt(SIG*SIG/n+(x-mx)**2*vb);
+  const txt=n===1||share<.05
+    ?`From ${n===1?'your one DEXA scan':n+' DEXA scans'}: near ${f1(mx)}% your scale reads ${f1(Math.abs(gap))} points ${gap>0?'high':'low'}, so the app ${gap>0?'subtracts':'adds'} ${f1(Math.abs(gap))}. How that gap changes as your body fat moves is borrowed from published studies (a slope of about 1). Bone × ${br.toFixed(2)}. Lean = weight − fat − bone.`
+    :`From ${n} DEXA scans spread over ${f1(Math.max(...xs)-Math.min(...xs))} points of scale body fat: real body fat ≈ ${a.toFixed(1)} + ${b.toFixed(2)} × scale body fat. Your scans set ${Math.round(share*100)}% of that slope and published studies set the rest. Bone × ${br.toFixed(2)}. Lean = weight − fat − bone.`;
+  return{on,n,br,bf,se,txt,mx,sxx}}
+/* raw scale entry → corrected entry. l = fat-free mass (lean + bone) for the math; ls = lean without bone */
+function correctList(raw){const M=corrModel();let lastB=null;
+  return raw.map(e=>{const bfr=e.f/e.w*100,bfc=cl01(M.bf(bfr),2,60),f=e.w*bfc/100;
+    if(e.s!=null)lastB=e.s*M.br;const b=lastB;return{d:e.d,w:e.w,f,l:e.w-f,s:e.s!=null?b:null,b,ls:b!=null?e.w-f-b:e.w-f,rawBF:bfr,se:M.se(bfr),raw:e}})}
+
+function renderCal(M,u,rawNow){const fx=u==='lb'?1:KG,v=x=>f1(x*fx);
+  let nx='';if(M.on&&M.n){const need=LAM/2-M.sxx;
+    if(need>0){const d=Math.sqrt(need*(M.n+1)/M.n),lo=M.mx-d,hi=M.mx+d;
+      nx=`Best time for the next DEXA: once your 7-day scale average reads about ${f1(lo)}% or lower${hi<45?` (or ${f1(hi)}% or higher)`:''}${rawNow!=null?`; it's ${f1(rawNow)}% now`:''}. A scan sooner still double-checks the gap, but says little about how it changes as you lean out.`}
+    else nx=`Your scans are well spread. Another one mainly helps if your scale average moves outside the range you've calibrated, or once a year in case the scale drifts.`}
+  $('nextScan').textContent=nx;
+  document.querySelectorAll('#corrSeg button').forEach(b=>b.classList.toggle('on',(b.dataset.c==='1')===(S.corrOn!==false)));
+  $('corrSum').textContent=(S.calib||[]).length?M.txt:'No DEXA scans yet, so readings are used as-is.';
+  $('calT').innerHTML=(S.calib||[]).map((c,i)=>`<tr><td>${pd(c.d).toLocaleDateString('en',{month:'short',day:'numeric',year:'numeric'})}</td><td>${v(c.w)} ${u}</td><td>${f1(c.sf/c.w*100)}%</td><td><b>${f1(c.df/c.w*100)}%</b></td><td>${v(c.sb)} ${u}</td><td><b>${v(c.db)} ${u}</b></td><td><button type="button" data-cdel="${i}" aria-label="Remove scan ${c.d}">Remove</button></td></tr>`).join('');
+}
+
 let CH=[];
 function render(){
-  const D_=A(),st=D_.settings,u=st.unit,empty=!D_.entries.length,list=[...D_.entries].sort((a,b)=>a.d<b.d?-1:1);
+  const D_=A(),st=D_.settings,u=st.unit,empty=!D_.entries.length,list=correctList([...D_.entries].sort((a,b)=>a.d<b.d?-1:1)),M=corrModel();
+  renderCal(M,u,list.length?smooth(list,e=>e.rawBF,Math.max(1,+st.smooth||7)).at(-1):null);
   document.body.classList.toggle('kg',u==='kg');document.body.classList.toggle('guest',who==='guest');document.body.classList.toggle('nodata',empty);
   document.querySelectorAll('.u').forEach(e=>e.textContent=u);
   $('meOpt').textContent=S.settings.name||'Me';
@@ -446,7 +507,7 @@ function render(){
   $('wkBig').textContent=`${wks.toFixed(1)} weeks`;
   const N=Math.max(1,+st.smooth||7),bfOf=e=>e.w&&e.f!=null?e.f/e.w*100:null;
   const sw=smooth(list,e=>e.w,N),sf=smooth(list,e=>e.f,N),sl=smooth(list,e=>e.l,N),sb=smooth(list,bfOf,N);
-  const bone=lastBone(list),kgf=u==='lb'?KG:1;
+  const bone=lastBone(list),kgf=u==='lb'?KG:1,BN=bone??0,sls=smooth(list,e=>e.ls,N),sse=smooth(list,e=>e.se,N);
   const cur={w:sw.at(-1),f:sf.at(-1),l:sl.at(-1)};cur.bf=cur.f/cur.w*100;
   const look=+st.lookback||14,tr={w:slope(list,e=>e.w,look),f:slope(list,e=>e.f,look),l:slope(list,e=>e.l,look),bf:slope(list,bfOf,look)};
   const setH=num(st.height),hCm=hOv[who]??setH,hm=hCm?hCm/100:null;
@@ -474,9 +535,9 @@ function render(){
   const lastE=list.at(-1);
   $('nowBar').innerHTML=comp(`Latest weigh-in, ${pd(lastE.d).toLocaleDateString('en',{month:'short',day:'numeric'})}`,lastE.f,lastE.l,bone,lastE.w,u)+(list.length>1?comp(`${N}-day average`,cur.f,cur.l,bone,lastE.w,u):'');
   $('leg1').innerHTML=legend(bone!=null);
-  const rows=[...D_.entries].sort((a,b)=>a.d<b.d?1:-1),asc=[...D_.entries].sort((a,b)=>a.d<b.d?-1:1);
+  const rows=[...list].reverse();
   $('empty').hidden=!!rows.length;
-  $('tb').innerHTML=rows.map(e=>`<tr><td>${pd(e.d).toLocaleDateString('en',{month:'short',day:'numeric',year:'numeric'})}</td><td>${f1(e.w)}</td><td>${f1(e.f)}</td><td>${bfOf(e)==null?'–':bfOf(e).toFixed(1)+'%'}</td><td>${f1(e.l)}</td><td>${e.s==null?'<span class="note">'+f1(lastBone(asc.filter(x=>x.d<e.d)))+'</span>':f1(e.s)}</td><td><button type="button" data-del="${e.d}" aria-label="Delete ${e.d}">Delete</button></td></tr>`).join('');
+  $('tb').innerHTML=rows.map(e=>`<tr><td>${pd(e.d).toLocaleDateString('en',{month:'short',day:'numeric',year:'numeric'})}</td><td>${f1(e.w)}</td><td><b>${f1(bfOf(e))}%</b></td><td>${f1(e.f)}</td><td>${f1(e.ls)}</td><td>${e.s==null&&e.b!=null?'<span class="note">'+f1(e.b)+'</span>':f1(e.b)}</td><td class="note">${f1(e.rawBF)}%</td><td><button type="button" data-del="${e.d}" aria-label="Delete ${e.d}">Delete</button></td></tr>`).join('');
 
   /* ---- page 2: goals ---- */
   const mMax=u==='lb'?24:11;$('s_muscleAdd').max=mMax;$('s_muscleAdd').step=u==='lb'?.5:.25;$('mMax').textContent=`+${mMax} ${u}`;
@@ -497,13 +558,13 @@ function render(){
   /* ---- page 3: timeline ---- */
   const dl=r=>`<dl>${r.map(([a,b])=>`<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl>`,flag=f=>f?`<div class="flag ${f[0]}">${f[1]}</div>`:'',land=(c,t)=>t==null?'–':f1(c+t*days);
   const endBF=p.F/p.W*100,bfWk=(endBF-cur.bf)/wks,fWk=(p.F-cur.f)/wks,wWk=(p.W-cur.w)/wks,gWk=p.Gl/wks;
-  let cards=`<div style="--c:var(--bf)"><h3>Body fat</h3><div class="big">${f1(cur.bf)}% <small>→ ${f1(endBF)}%</small></div>${dl([
+  let cards=`<div style="--c:var(--bf)"><h3>Body fat</h3><div class="big">${f1(cur.bf)}% <small>${M.on?`± ${f1(sse.at(-1))} `:''}→ ${f1(endBF)}%</small></div>${dl([
     ['Change',`${sg(endBF-cur.bf,1)} pts`],['Per week',`${sg(bfWk)} pts`],['Your trend',tr.bf==null?'–':`${sg(tr.bf*7)} pts/wk`],['Trend lands at',tr.bf==null?'–':`${land(cur.bf,tr.bf)}%`]])}</div>`;
   cards+=`<div style="--c:var(--fat)"><h3>Fat mass</h3><div class="big">${sg(fWk)} <small>${u}/wk</small></div>${dl([
     [`Now (${N}-day avg)`,`${f1(cur.f)} ${u}`],['Plan ends at',`${f1(p.F)} ${u}`],['Net change',`${sg(p.F-cur.f,1)} ${u}`],['Total to burn',`${f1(p.Fl)} ${u}`],['Your trend',tr.f==null?'–':`${sg(tr.f*7)} ${u}/wk`],['Trend lands at',`${land(cur.f,tr.f)} ${u}`]])}
     ${flag(p.Fl/wks>mF?['bad',`Needs ${(p.Fl/wks).toFixed(2)} ${u}/wk burned, over your ${mF} max. Push the date or raise the body fat goal.`]:p.Fl>0.05?['ok',`Within your ${mF} ${u}/wk max fat-loss rate.`]:gainF?['ok',`Fat rises ${f1(p.F-cur.f)} ${u}, the cost of the muscle you add.`]:'')}</div>`;
   cards+=`<div style="--c:var(--lean)"><h3>Muscle to build</h3><div class="big">${sg(gWk)} <small>${u}/wk</small></div>${dl([
-    [`Lean now (${N}-day avg)`,`${f1(cur.l)} ${u}`],['Lean at target',`${f1(p.L)} ${u}`],['Net muscle added',`${sg(p.D,1)} ${u}`],['To offset fat loss',`${sg(p.offset,1)} ${u}`],['Total to build',`${sg(p.Gl,1)} ${u}`],['Your trend',tr.l==null?'–':`${sg(tr.l*7)} ${u}/wk`]])}
+    [`Lean now (${N}-day avg)`,`${f1(cur.l-BN)} ${u}`],['Lean at target',`${f1(p.L-BN)} ${u}`],['Net muscle added',`${sg(p.D,1)} ${u}`],['To offset fat loss',`${sg(p.offset,1)} ${u}`],['Total to build',`${sg(p.Gl,1)} ${u}`],['Your trend',tr.l==null?'–':`${sg(tr.l*7)} ${u}/wk`]])}
     ${!addM&&p.offset>0.05?flag(['ok',`You already have the muscle you need. But burning ${f1(p.Fl)} ${u} of fat should cost about ${f1(p.offset)} ${u} of lean, so you still need to build ${(p.offset/wks).toFixed(2)} ${u}/wk just to stay even.`]):''}
     ${gWk>mL+1e-6?flag(['bad',`Needs ${gWk.toFixed(2)} ${u}/wk, over your ${mL} max. Push the date, add less muscle, raise the body fat goal, or lower the fat-loss cost with high protein and a smaller deficit.`]):p.Gl>0.05?flag(['ok',`Within your ${mL} ${u}/wk max gain rate.`]):''}
     ${p.loop>=.95?flag(['bad','The two costs multiply to nearly 1, so every pound of progress costs a pound back. Lower one of them on the Setup page.']):''}</div>`;
@@ -512,15 +573,15 @@ function render(){
   $('need').innerHTML=cards;
   const x0=+pd(list[0].d),x1=Math.max(+tgt,+last+DAY),P=(arr,get)=>list.map((e,i)=>[+pd(e.d),get?get(e):arr[i]]).filter(q=>q[1]!=null);
   const path=(c,g)=>[[+last,c],[+tgt,g]];
-  $('c1')._cfg={dual:1,x0,x1,lines:[{axis:'L',color:'var(--lean)',dots:1,pts:P(0,e=>e.l)},{axis:'L',color:'var(--lean)',pts:P(sl)},{axis:'L',color:'var(--lean)',dash:1,goal:1,pts:path(cur.l,p.L)},
+  $('c1')._cfg={dual:1,x0,x1,lines:[{axis:'L',color:'var(--lean)',dots:1,pts:P(0,e=>e.ls)},{axis:'L',color:'var(--lean)',pts:P(sls)},{axis:'L',color:'var(--lean)',dash:1,goal:1,pts:path(sls.at(-1),p.L-BN)},
     {axis:'R',color:'var(--fat)',dots:1,pts:P(0,e=>e.f)},{axis:'R',color:'var(--fat)',pts:P(sf)},{axis:'R',color:'var(--fat)',dash:1,goal:1,pts:path(cur.f,p.F)}]};
   $('c2')._cfg={x0,x1,lines:[{axis:'L',color:'var(--wt)',dots:1,pts:P(0,e=>e.w)},{axis:'L',color:'var(--wt)',pts:P(sw)},{axis:'L',color:'var(--wt)',dash:1,goal:1,pts:path(cur.w,p.W)}]};
-  $('c3')._cfg={x0,x1,sfx:'%',lines:[{axis:'L',color:'var(--bf)',dots:1,pts:P(0,bfOf)},{axis:'L',color:'var(--bf)',pts:P(sb)},{axis:'L',color:'var(--bf)',dash:1,goal:1,pts:path(cur.bf,endBF)}]};
+  $('c3')._cfg={x0,x1,sfx:'%',lines:[...(M.on?[{axis:'L',color:'var(--bf)',band:1,pts:list.map((e,i)=>[+pd(e.d),sb[i]-sse[i],sb[i]+sse[i]])}]:[]),{axis:'L',color:'var(--bf)',dots:1,pts:P(0,bfOf)},{axis:'L',color:'var(--bf)',pts:P(sb)},{axis:'L',color:'var(--bf)',dash:1,goal:1,pts:path(cur.bf,endBF)}]};
   const day=r=>pd(r.d).toLocaleDateString('en',{weekday:'short',month:'short',day:'numeric'});
-  hover($('c1'),$('r1'),list,r=>`${day(r)}: lean ${f1(r.l)} ${u}, fat ${f1(r.f)} ${u}`);
+  hover($('c1'),$('r1'),list,r=>`${day(r)}: lean ${f1(r.ls)} ${u}, fat ${f1(r.f)} ${u}`);
   hover($('c2'),$('r2'),list,r=>`${day(r)}: weight ${f1(r.w)} ${u}`);
   hover($('c3'),$('r3'),list,r=>`${day(r)}: body fat ${f1(bfOf(r))}%`);
-  $('r2').textContent=`Plan ends at ${f1(p.W)} ${u}`;$('r3').textContent=`Plan ends at ${f1(endBF)}%`;
+  $('r2').textContent=`Plan ends at ${f1(p.W)} ${u}`;$('r3').textContent=`Plan ends at ${f1(endBF)}%`+(M.on?'. Shaded: likely range from the DEXA correction.':'');
 
   /* ---- page 4: food ---- */
   const Wkg=cur.w*kgf,LBMkg=cur.l*kgf,Wlb=Wkg/KG;
@@ -546,7 +607,7 @@ function render(){
 
   /* ---- page 5: setup ---- */
   $('s_maxLean').max=u==='lb'?1.5:0.7;$('s_maxFat').max=u==='lb'?3:1.4;
-  const xNowL=cv.xL(cur.l),xGoalL=cv.xL(p.L),lx=hm?'Normalized FFMI':`Lean mass (${u})`;
+  const xNowL=cv.xL(cur.l),xGoalL=cv.xL(p.L),lx=hm?'Normalized FFMI':`Fat-free mass (${u})`;
   $('k1')._cfg={xy:1,pts:cv.fl,fit:cv.fitF,color:'var(--fat)',xl:'Body fat % during the period',empty:'No fat-loss periods logged yet',marks:[{x:cur.bf,label:'Now',solid:1},{x:endBF,label:'Goal'}]};
   $('k2')._cfg={xy:1,pts:cv.lg,fit:cv.fitL,color:'var(--lean)',xl:lx,empty:'No muscle-gain periods logged yet',marks:[{x:xNowL,label:'Now',solid:1},{x:xGoalL,label:'Goal'}]};
   const f2=v=>v==null||!isFinite(v)?'–':v.toFixed(2);
@@ -567,10 +628,11 @@ CH=['c1','c2','c3','k1','k2'].map($);
 const ro=new ResizeObserver(()=>CH.forEach(c=>c._cfg&&draw(c,c._cfg)));CH.forEach(c=>ro.observe(c));
 
 /* ---------- page 1: weigh-in with auto-derivation ---------- */
-const F=['w','f','bf','l','b','m'],typed=new Set();
-const RULES=[[['w','f'],'l',v=>v.w-v.f],[['w','l'],'f',v=>v.w-v.l],[['f','l'],'w',v=>v.f+v.l],[['w','f'],'bf',v=>v.f/v.w*100],
-  [['w','bf'],'f',v=>v.w*v.bf/100],[['f','bf'],'w',v=>v.f/(v.bf/100)],[['l','bf'],'w',v=>v.l/(1-v.bf/100)],
-  [['l','b'],'m',v=>v.l-v.b],[['m','b'],'l',v=>v.m+v.b],[['l','m'],'b',v=>v.l-v.m]];
+/* on the scale (and on DEXA) weight = fat + lean + bone: lean does not include bone */
+const F=['w','f','bf','l','b'],typed=new Set();
+const RULES=[[['w','f'],'bf',v=>v.f/v.w*100],[['w','bf'],'f',v=>v.w*v.bf/100],[['f','bf'],'w',v=>v.f/(v.bf/100)],
+  [['w','f','b'],'l',v=>v.w-v.f-v.b],[['w','l','b'],'f',v=>v.w-v.l-v.b],[['f','l','b'],'w',v=>v.f+v.l+v.b],
+  [['l','b','bf'],'w',v=>(v.l+v.b)/(1-v.bf/100)]];
 let boneCarried=false;
 function derive(){const v={},E=[...A().entries].sort((a,b)=>a.d<b.d?-1:1);for(const k of F)if(typed.has(k)){const n=num($('x_'+k).value);if(n!=null)v[k]=n}
   boneCarried=false;
@@ -579,16 +641,20 @@ function derive(){const v={},E=[...A().entries].sort((a,b)=>a.d<b.d?-1:1);for(co
   for(const k of F){const el=$('x_'+k),lab=el.closest('label');if(typed.has(k)){lab.classList.remove('calc');continue}
     const has=v[k]!=null;el.value=has?(+v[k].toFixed(1)):'';lab.classList.toggle('calc',has)}
   $('boneTag').textContent=boneCarried?'from last weigh-in':'calculated';
+  const M=corrModel(),u=A().settings.unit;
+  if(v.w!=null&&v.f!=null&&M.on){const bfc=cl01(M.bf(v.f/v.w*100),2,60),fc=v.w*bfc/100,bc=v.b!=null?v.b*M.br:null,se=M.se(v.f/v.w*100);
+    $('corrOut').innerHTML=`Corrected: <b>${f1(bfc)}% ± ${f1(se)} body fat</b> · fat <b>${f1(fc)} ± ${f1(v.w*se/100)}</b> · lean <b>${bc!=null?f1(v.w-fc-bc):f1(v.w-fc)}</b> · bone <b>${bc!=null?f1(bc):'–'}</b> ${u} <span class="note">(scale said ${f1(v.f/v.w*100)}%)</span>`}
+  else $('corrOut').innerHTML='';
   return v}
 F.forEach(k=>$('x_'+k).addEventListener('input',e=>{e.target.value===''?typed.delete(k):typed.add(k);derive()}));
 function clearForm(){typed.clear();F.forEach(k=>$('x_'+k).value='');derive()}
 function fill(d){const e=A().entries.find(x=>x.d===d);typed.clear();F.forEach(k=>$('x_'+k).value='');
-  if(e){$('x_w').value=e.w;$('x_f').value=e.f;typed.add('w');typed.add('f');if(e.l!=null&&Math.abs(e.w-e.f-e.l)>.05){$('x_l').value=e.l;typed.add('l')}if(e.s!=null){$('x_b').value=e.s;typed.add('b')}}derive()}
+  if(e){$('x_w').value=e.w;$('x_f').value=e.f;typed.add('w');typed.add('f');if(e.l!=null){$('x_l').value=e.l;typed.add('l')}if(e.s!=null){$('x_b').value=e.s;typed.add('b')}}derive()}
 $('fd').value=iso(today());
 $('fd').addEventListener('change',()=>fill($('fd').value));
 $('f').addEventListener('submit',ev=>{ev.preventDefault();const v=derive(),d=$('fd').value;
   if(!d||v.w==null||v.f==null){$('msg').textContent='Need enough to work out weight and fat mass, for example weight + body fat %, or fat + lean.';return}
-  const e={d,w:+v.w.toFixed(1),f:+v.f.toFixed(1),l:+(v.l??v.w-v.f).toFixed(1),s:typed.has('b')||(!boneCarried&&v.b!=null)?+v.b.toFixed(1):null};
+  const e={d,w:+v.w.toFixed(2),f:+v.f.toFixed(2),l:v.l!=null?+v.l.toFixed(2):null,s:v.b!=null?+v.b.toFixed(2):null};
   const E=A().entries,i=E.findIndex(x=>x.d===d);i>=0?E[i]=e:E.push(e);save();render();
   $('msg').textContent=who==='guest'?'Using these numbers for this spot check. Not saved.':`${i>=0?'Updated':'Saved'} ${pd(d).toLocaleDateString('en',{month:'short',day:'numeric'})}.`;clearForm()});
 $('tb').addEventListener('click',ev=>{const d=ev.target.dataset.del;if(!d)return;const E=A().entries,i=E.findIndex(x=>x.d===d);lastDel=E.splice(i,1)[0];save();render();$('undo').hidden=false});
@@ -613,7 +679,13 @@ $('reset').addEventListener('click',()=>{const D_=A(),o=D_.settings;D_.settings=
 
 /* ---------- backup (saved profile only) ---------- */
 $('copy').addEventListener('click',async()=>{const t=JSON.stringify(S);$('bk').value=t;try{await navigator.clipboard.writeText(t);$('bmsg').textContent='Copied.'}catch(e){$('bk').select();$('bmsg').textContent='Selected. Copy it from the box.'}});
-$('restore').addEventListener('click',()=>{try{const p=JSON.parse($('bk').value);if(!Array.isArray(p.entries))throw 0;S={entries:p.entries,settings:{...DEF,...p.settings}};who='me';$('who').value='me';try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}showSet();render();$('bmsg').textContent=`Restored ${p.entries.length} weigh-ins to ${S.settings.name}.`}catch(e){$('bmsg').textContent='That doesn’t look like a backup from this app.'}});
+$('corrSeg').addEventListener('click',e=>{const c=e.target.dataset.c;if(c==null)return;S.corrOn=c==='1';try{localStorage.setItem(K,JSON.stringify(S))}catch(x){}render();derive()});
+$('calT').addEventListener('click',e=>{const i=e.target.dataset.cdel;if(i==null)return;S.calib.splice(+i,1);try{localStorage.setItem(K,JSON.stringify(S))}catch(x){}render();derive()});
+$('c_add').addEventListener('click',()=>{const fx=A().settings.unit==='lb'?1:1/KG,g=id=>num($(id).value),d=$('c_d').value,w=g('c_w'),sf=g('c_sf'),sb=g('c_sb'),df=g('c_df'),db=g('c_db');
+  if(!d||[w,sf,sb,df,db].some(x=>x==null||x<=0)){$('c_msg').textContent='Fill in every field to add a scan.';return}
+  S.calib=(S.calib||[]).filter(c=>c.d!==d);S.calib.push({d,w:w*fx,sf:sf*fx,sb:sb*fx,df:df*fx,db:db*fx});S.calib.sort((a,b)=>a.d<b.d?-1:1);
+  try{localStorage.setItem(K,JSON.stringify(S))}catch(x){}['c_d','c_w','c_sf','c_sb','c_df','c_db'].forEach(id=>$(id).value='');$('c_msg').textContent='Scan added. All readings are re-corrected.';render();derive()});
+$('restore').addEventListener('click',()=>{try{const p=JSON.parse($('bk').value);if(!Array.isArray(p.entries))throw 0;S={v:2,entries:p.entries,settings:{...DEF,...p.settings},calib:Array.isArray(p.calib)?p.calib:CAL0.map(c=>({...c})),corrOn:p.corrOn!==false};who='me';$('who').value='me';try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}showSet();render();$('bmsg').textContent=`Restored ${p.entries.length} weigh-ins to ${S.settings.name}.`}catch(e){$('bmsg').textContent='That doesn’t look like a backup from this app.'}});
 
 showSet();render();show();derive();
 }
