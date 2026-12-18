@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Body recomp tracker</title>
-<meta name="claude:search" content="A body recomposition planner laid out like a consult with a personal trainer, page by page: what you know about your body now, your goals, your timeline, what to eat, and fine-tuning. You log weight, fat, lean and bone mass and it fills in values it can calculate, with a guest mode for spot-checking someone else without saving. A daily food and training log (or a MyFitnessPal import) feeds a lab that measures your real maintenance calories, projects how your burn changes on the way to the goal, estimates your protein need at different body fat levels, models what drives the muscle cost of fat loss and the fat cost of muscle gain, and takes water from carbs and sodium out of scale readings. Sliders set a goal body fat percentage and muscle to add; it shows BMI and FFMI, plans weekly fat loss and muscle gain, charts the measured cost curves of fat loss and muscle gain, and estimates calories and macros.">
+<meta name="claude:search" content="A body recomposition planner laid out like a consult with a personal trainer, page by page: what you know about your body now, your goals, your timeline, what to eat, and fine-tuning. You log weight, fat, lean and bone mass and it fills in values it can calculate, with a guest mode for spot-checking someone else without saving. A daily food and training log (or a MyFitnessPal import) feeds a lab that measures your real maintenance calories, projects how your burn changes on the way to the goal, estimates your protein need at different body fat levels, models what drives the muscle cost of fat loss and the fat cost of muscle gain, and takes water from carbs, sodium and the scale's body water reading out of weigh-ins. It projects when you'll reach the goal at your current pace, draws a safe zone of muscle floor and fat ceiling that narrows toward contest day (July 4 by default, rolling over each year), maps the best calorie and protein combinations for fat loss and muscle gain, and plans a carb-loading peak week. Sliders set a goal body fat percentage and muscle to add; it shows BMI and FFMI, plans weekly fat loss and muscle gain, charts the measured cost curves of fat loss and muscle gain, and estimates calories and macros.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -110,6 +110,7 @@ td button{min-height:36px;padding:4px 10px;font-size:14px;border-color:var(--lin
       <label>Body fat %<span class="tag">calculated</span><input type="number" step="any" inputmode="decimal" id="x_bf"></label>
       <label>Lean mass (<span class="u">lb</span>)<span class="tag">calculated</span><input type="number" step="any" inputmode="decimal" id="x_l"></label>
       <label>Skeletal (bone) mass (<span class="u">lb</span>)<span class="tag" id="boneTag">calculated</span><input type="number" step="any" inputmode="decimal" id="x_b"></label>
+      <label>Body water (<span class="u">lb</span>)<input type="number" step="any" inputmode="decimal" id="x_tw"></label>
       <button class="save" type="submit" id="saveBtn">Save weigh-in</button>
     </form>
     <div id="corrOut" class="corr" aria-live="polite"></div>
@@ -228,7 +229,7 @@ td button{min-height:36px;padding:4px 10px;font-size:14px;border-color:var(--lin
 <div class="page" id="p-timeline">
   <section style="border:0"><div class="wrap">
     <div class="tl">
-      <label>Target date<input type="date" id="s_target"></label>
+      <div><label>Contest day<input type="date" id="s_target"></label><div class="row" style="margin:8px 0 0"><button type="button" id="j4" style="min-height:36px;padding:4px 12px;font-size:14px">Use July 4</button></div><p class="note" id="j4n" style="margin:4px 0 0;max-width:260px"></p></div>
       <div class="nd"><div class="big" id="wkBig">–</div><div class="note">from the latest weigh-in</div></div>
     </div>
     <div class="ndm" style="margin-top:20px">Log a weigh-in on the Now page to see the weekly plan and charts.</div>
@@ -236,6 +237,19 @@ td button{min-height:36px;padding:4px 10px;font-size:14px;border-color:var(--lin
   <section class="nd"><div class="wrap">
     <h2>What it takes, per week</h2>
     <div class="need" id="need"></div>
+  </div></section>
+  <section class="nd"><div class="wrap">
+    <h2>If nothing changes <span class="needs" id="nd_pace"></span></h2>
+    <div class="cards" id="paceCards"></div>
+    <p class="note" style="margin-top:10px">From your water-adjusted fat and lean trends over the last 4 weeks. Fat loss is projected at a steady percentage of the fat you have left, so it slows as you lean out, the way it does in practice. Ranges are the likely spread given how noisy the trend still is.</p>
+  </div></section>
+  <section class="nd"><div class="wrap">
+    <h2>Safe zone to contest day</h2>
+    <p style="margin:-4px 0 14px;max-width:72ch;font-size:15px">Your two rules, worked backward from contest day: muscle must never drop below what you could still rebuild in time, and fat must never climb above what you could still lose in time, counting what each fix costs the other.</p>
+    <div class="cards" id="zoneCards"></div>
+    <div class="key" style="margin-top:16px"><span><i style="background:var(--lean)"></i>Lean: plan · dotted: floor · dashed: current pace</span><span><i style="background:var(--fat)"></i>Fat: plan · dotted: ceiling · dashed: current pace</span></div>
+    <svg class="chart" id="c5" height="320"></svg>
+    <div class="read" id="r5"></div>
   </div></section>
   <section class="nd" id="pathSec"><div class="wrap">
     <h2>Burn and calories, now to target <span class="needs" id="nd_c4"></span></h2>
@@ -324,6 +338,26 @@ td button{min-height:36px;padding:4px 10px;font-size:14px;border-color:var(--lin
     <p class="note">Each dot is one morning: how far the scale sat from its ±3-day average, against carbs over the previous three days compared with the days around them.</p>
   </div></section>
   <section class="lab-on"><div class="wrap">
+    <h2>Best combinations <span class="needs" id="nd_m"></span></h2>
+    <p style="margin:-4px 0 14px;max-width:72ch;font-size:15px" id="mapLead"></p>
+    <div class="two">
+      <div><h3 style="font-size:17px;margin-bottom:6px">For fat loss: fat lost per week</h3><svg class="chart" id="k8" height="300"></svg><p id="k8t" style="font-size:15px;margin:8px 0 0"></p></div>
+      <div><h3 style="font-size:17px;margin-bottom:6px">For muscle gain: lean gained per week</h3><svg class="chart" id="k9" height="300"></svg><p id="k9t" style="font-size:15px;margin:8px 0 0"></p></div>
+    </div>
+    <p class="note" id="mapNote" style="margin-top:12px"></p>
+  </div></section>
+  <section class="lab-on"><div class="wrap">
+    <h2>Peak week <span class="needs" id="nd_pk"></span></h2>
+    <p id="pkLead" style="margin:-4px 0 14px;max-width:72ch;font-size:15px"></p>
+    <div class="sets">
+      <label class="sl"><span class="top">Carb-load days <output id="o_pkDays"></output></span><input type="range" min="1" max="3" step="1" id="s_pkDays"></label>
+      <label class="sl"><span class="top">Carbs per load day <output id="o_pkG"></output></span><input type="range" min="1.5" max="4" step="0.25" id="s_pkG"></label>
+    </div>
+    <div class="cards" id="pkCards"></div>
+    <table class="stack" style="margin-top:16px"><thead><tr><th>Day</th><th>Carbs</th><th>Protein</th><th>Fat</th><th>Sodium</th><th>Water</th></tr></thead><tbody id="pkT"></tbody></table>
+    <p class="note" id="pkNote" style="margin-top:10px"></p>
+  </div></section>
+  <section class="lab-on"><div class="wrap">
     <h2>Rates you can actually sustain <span class="needs" id="nd_r"></span></h2><p id="lrText" style="max-width:72ch;margin:0"></p>
   </div></section>
 </div>
@@ -354,7 +388,7 @@ textarea{width:100%;min-height:100px;font:13px/1.4 ui-monospace,monospace;paddin
   <section><div class="wrap">
     <h2>Scale correction</h2>
     <div class="row"><span>Correct scale readings</span><div class="seg" id="corrSeg"><button type="button" data-c="1">On</button><button type="button" data-c="0">Off</button></div></div>
-    <div class="row"><span>Take out water from carbs, sodium and water drunk</span><div class="seg" id="watSeg"><button type="button" data-w="1">On</button><button type="button" data-w="0">Off</button></div></div>
+    <div class="row"><span>Take out water (body water reading, carbs, sodium, water drunk)</span><div class="seg" id="watSeg"><button type="button" data-w="1">On</button><button type="button" data-w="0">Off</button></div></div>
     <p class="note" id="watNote" style="margin:-6px 0 12px"></p>
     <p id="corrSum" style="margin:0 0 8px;font-size:15px"></p>
     <p id="nextScan" style="margin:0 0 12px;font-size:15px;font-weight:500"></p>
@@ -435,7 +469,7 @@ const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${Str
 const today=()=>{const t=new Date();return new Date(t.getFullYear(),t.getMonth(),t.getDate())};
 const nextJ4=()=>{const t=today();let y=t.getFullYear();if(t>new Date(y,6,4))y++;return `${y}-07-04`};
 /* defaults: 5'9", 200 lb at 5% body fat (Frank Zane's frame and stage condition) */
-const DEF={protSrc:'slider',limSrc:'slider',name:'Michael Thompson',height:175.26,target:nextJ4(),unit:'lb',goalW:200,goalBF:5,maxLean:0.5,maxFat:1.5,costSrc:'slider',costFat:0.25,costLean:1,activity:'1.55',protein:1.2,carbFat:35,smooth:7,lookback:14};
+const DEF={targetAuto:true,pkDays:2,pkG:2.5,protSrc:'slider',limSrc:'slider',name:'Michael Thompson',height:175.26,target:nextJ4(),unit:'lb',goalW:200,goalBF:5,maxLean:0.5,maxFat:1.5,costSrc:'slider',costFat:0.25,costLean:1,activity:'1.55',protein:1.2,carbFat:35,smooth:7,lookback:14};
 const num=v=>v===''||v==null||isNaN(+v)?null:+v;
 const f1=v=>v==null||!isFinite(v)?'–':v.toFixed(1), sg=(v,d=2)=>v==null||!isFinite(v)?'–':(v>0?'+':v<0?'−':'')+Math.abs(v).toFixed(d);
 const rn=v=>Math.round(v).toLocaleString('en'),cl01=(v,a,b)=>Math.min(b,Math.max(a,v));
@@ -449,7 +483,7 @@ let S={entries:[],settings:{...DEF}},lastDel=null,who='me';
 /* DEXA calibration scans, stored in lb. 3/2/26: bathroom scale right before a DEXA, both fasted at ~7am. */
 const CAL0=[{d:'2026-03-02',w:209.6,sf:57.64,sb:7.6,df:34.1648,db:5.93}];
 S.v=2;S.calib=CAL0.map(c=>({...c}));S.corrOn=true;S.days={};S.waterOn=true;
-try{const raw=localStorage.getItem(K);if(raw){const p=JSON.parse(raw);const s={...p.settings};for(const k of Object.keys(s))if(!(k in DEF))delete s[k];if(!('goalW' in s))s.goalBF=DEF.goalBF;if(!num(s.height))s.height=DEF.height;S.settings={...DEF,...s};
+try{const raw=localStorage.getItem(K);if(raw){const p=JSON.parse(raw);const s={...p.settings};for(const k of Object.keys(s))if(!(k in DEF))delete s[k];if(!('targetAuto' in s))s.targetAuto=!s.target||s.target===nextJ4();if(!('goalW' in s))s.goalBF=DEF.goalBF;if(!num(s.height))s.height=DEF.height;S.settings={...DEF,...s};
   if(p.v===2){S.entries=p.entries||[];if(p.days&&typeof p.days==='object')S.days=p.days;if(p.waterOn===false)S.waterOn=false;if(Array.isArray(p.calib))S.calib=p.calib;if(p.corrOn===false)S.corrOn=false;if(p.lastBackup)S.lastBackup=p.lastBackup}
   else if((p.entries||[]).length){/* older logs used uncorrected numbers: start fresh, keep a copy */localStorage.setItem(K+'.old',raw);localStorage.setItem(K,JSON.stringify(S))}}}catch(e){}
 const defsFor=u=>{const d={...DEF,unit:u};if(u==='kg')for(const k of['goalW','maxLean','maxFat'])d[k]=+(DEF[k]*KG).toFixed(2);return d};
@@ -511,7 +545,7 @@ function draw(svg,cfg){
   for(const l of cfg.lines){const Y=ax[l.axis].Y;
     if(l.band){if(l.pts.length>1)g+=`<path d="${l.pts.map((p,i)=>(i?'L':'M')+X(p[0]).toFixed(1)+','+Y(p[2]).toFixed(1)).join('')}${[...l.pts].reverse().map(p=>'L'+X(p[0]).toFixed(1)+','+Y(p[1]).toFixed(1)).join('')}Z" fill="${l.color}" opacity=".16"/>`;continue}
     if(l.dots)g+=l.pts.map(p=>`<circle cx="${X(p[0])}" cy="${Y(p[1])}" r="2.6" fill="${l.color}" opacity=".35"/>`).join('');
-    else if(l.pts.length>1)g+=`<path d="${l.pts.map((p,i)=>(i?'L':'M')+X(p[0]).toFixed(1)+','+Y(p[1]).toFixed(1)).join('')}" fill="none" stroke="${l.color}" stroke-width="${l.dash?2:2.6}" ${l.dash?'stroke-dasharray="6 5"':''} stroke-linejoin="round"/>`;
+    else if(l.pts.length>1)g+=`<path d="${l.pts.map((p,i)=>(i?'L':'M')+X(p[0]).toFixed(1)+','+Y(p[1]).toFixed(1)).join('')}" fill="none" stroke="${l.color}" stroke-width="${l.dash?2:2.6}" ${l.dash?'stroke-dasharray="6 5"':l.dot?'stroke-dasharray="1.5 4.5"':''} stroke-linejoin="round"/>`;
     if(l.goal){const p=l.pts.at(-1);g+=`<circle cx="${X(p[0])}" cy="${Y(p[1])}" r="5" fill="var(--bg)" stroke="${l.color}" stroke-width="2.5"/>`}}
   g+=`<line id="${svg.id}h" y1="${m.t}" y2="${H-m.b}" stroke="var(--ink)" opacity="0"/>`;
   svg.innerHTML=g;svg._X=X;
@@ -571,7 +605,7 @@ function corrModel(){const cal=S.calib||[],n=cal.length,on=S.corrOn!==false&&n>0
 /* raw scale entry → corrected entry. l = fat-free mass (lean + bone) for the math; ls = lean without bone */
 function correctList(raw){const M=corrModel();let lastB=null;
   return raw.map(e=>{const bfr=e.f/e.w*100,bfc=cl01(M.bf(bfr),2,60),f=e.w*bfc/100;
-    if(e.s!=null)lastB=e.s*M.br;const b=lastB;return{d:e.d,w:e.w,f,l:e.w-f,s:e.s!=null?b:null,b,ls:b!=null?e.w-f-b:e.w-f,rawBF:bfr,se:M.se(bfr),raw:e}})}
+    if(e.s!=null)lastB=e.s*M.br;const b=lastB;return{d:e.d,w:e.w,f,l:e.w-f,s:e.s!=null?b:null,b,ls:b!=null?e.w-f-b:e.w-f,tw:e.tw??null,rawBF:bfr,se:M.se(bfr),raw:e}})}
 
 /* backup status + weekly reminder (saved profile only) */
 let persisted=null;
@@ -638,7 +672,7 @@ function lab(list,days,st,demo){
   const first=keys.length&&keys[0]<list[0].d?keys[0]:list[0].d,last=keys.length&&keys.at(-1)>list.at(-1).d?keys.at(-1):list.at(-1).d;
   const n=Math.round((pd(last)-pd(first))/DAY)+1,byD={};list.forEach(e=>byD[e.d]=e);
   const R=[];for(let i=0;i<n;i++){const d=addDay(first,i),e=byD[d],y=(days||{})[d]||{},k=kcalOf(y);
-    R.push({d,i,w:e?e.w*fx:null,f:e&&e.f!=null?e.f*fx:null,kcal:k,tef:k!=null?tefOf(y,k):null,p:num(y.p),c:num(y.c),fat:num(y.fat),na:num(y.na),dr:num(y.dr),h2o:num(y.h2o),
+    R.push({d,i,w:e?e.w*fx:null,tw:e&&e.tw!=null?e.tw*fx:null,f:e&&e.f!=null?e.f*fx:null,kcal:k,tef:k!=null?tefOf(y,k):null,p:num(y.p),c:num(y.c),fat:num(y.fat),na:num(y.na),dr:num(y.dr),h2o:num(y.h2o),
       ex:k!=null?(num(y.cx)||0)+(num(y.wx)||0)+(num(y.ex)||0):null,lift:/lift|both/.test(y.train||'')||(num(y.wx)||0)>0,sets:k!=null&&(y.wx!=null||y.cx!=null)?(num(y.wx)||0):null})}
   O.R=R;
 
@@ -654,10 +688,23 @@ function lab(list,days,st,demo){
   const ADJ=7/6,MN={c:avg(R.map(r=>r.c)),na:avg(R.map(r=>r.na)),h2o:avg(R.map(r=>r.h2o))};
   const w=blr(WX,WY,[0,.6,.25,0],[2,.6,.35,.5],.9),wb=w.b.map(v=>v*ADJ),K={c:cl01(wb[1],0,3),na:cl01(wb[2],0,1.5),h2o:cl01(wb[3],-1,1.5)};
   O.water={b:wb,se:w.se.map(v=>v*ADJ),s:w.s,pts:WP,n:WY.length};
-  O.K=K;O.MN=MN;O.waterBy={};
-  R.forEach((r,i)=>{const p=R[i-1]||{};let v=0;
-    if(MN.c!=null)v+=K.c*((r.c3??MN.c)-MN.c)/100;if(MN.na!=null&&p.na!=null)v+=K.na*(p.na-MN.na)/1000;if(MN.h2o!=null&&p.h2o!=null)v+=K.h2o*(p.h2o-MN.h2o)/32;
+  O.K=K;O.MN=MN;O.waterBy={};O.fatBy={};
+  /* body water from the scale (lb): its swing around its own ±3-day average is the most direct water reading. Learn how much of that
+     swing shows up in weight (K.t) and in the scale's fat reading (K.tf; these scales read fat high when you're dry). */
+  const twd=i=>{const r=R[i];if(r.tw==null)return null;const q=R.slice(Math.max(0,i-3),i+4).map(x=>x.tw).filter(x=>x!=null);return q.length>=3?r.tw-avg(q):null};
+  const TX=[],TY=[],TF=[];R.forEach((r,i)=>{const t=twd(i);if(t==null||r.w==null)return;const nb=R.slice(Math.max(0,i-3),i+4).filter(q=>q.w!=null);if(nb.length<3)return;
+    TX.push([1,t]);TY.push(r.w-avg(nb.map(q=>q.w)));const fb=nb.filter(q=>q.f!=null);if(r.f!=null&&fb.length>=3)TF.push([t,r.f-avg(fb.map(q=>q.f))])});
+  if(TY.length){const a=blr(TX,TY,[0,.8],[1,.5],.9),b=blr(TF.map(q=>[1,q[0]]),TF.map(q=>q[1]),[0,0],[1,.5],.9);K.t=cl01(a.b[1],0,2);K.tf=cl01(b.b[1],-1,1);O.tbw={n:TY.length,b:a.b[1],se:a.se[1],bf:b.b[1],sef:b.se[1]}}
+  R.forEach((r,i)=>{const p=R[i-1]||{};let v=0;const t=O.tbw&&O.tbw.n>=7?twd(i):null;
+    if(t!=null){v=K.t*t;if(r.f!=null&&K.tf){const df=K.tf*t;r.f-=df;O.fatBy[r.d]=df/fx}}
+    else{if(MN.c!=null)v+=K.c*((r.c3??MN.c)-MN.c)/100;if(MN.na!=null&&p.na!=null)v+=K.na*(p.na-MN.na)/1000;if(MN.h2o!=null&&p.h2o!=null)v+=K.h2o*(p.h2o-MN.h2o)/32}
     r.wat=r.w!=null?v:0;r.wa=r.w!=null?r.w-v:null;if(r.w!=null&&Math.abs(v)>1e-6)O.waterBy[r.d]=v/fx});
+  O.typC=avg(R.slice(-28).map(r=>r.c));
+  /* pace if nothing changes: water-adjusted fat and lean trends over the last 28 days, with their uncertainty (lb/day) */
+  {const rr=R.slice(-28).filter(r=>r.wa!=null&&r.f!=null);
+   if(rr.length>=4&&rr.at(-1).i-rr[0].i>=5){const fit=k=>{const xs=rr.map(r=>r.i),ys=rr.map(k),q=lsq(xs,ys),mx=avg(xs),sxx=xs.reduce((a,x)=>a+(x-mx)**2,0),rss=ys.reduce((a,y,j)=>a+(y-q[0]-q[1]*xs[j])**2,0);
+       return{s:q[1],se:Math.sqrt(rss/Math.max(1,ys.length-2)/sxx),at:q[0]+q[1]*R.at(-1).i}};
+     O.pace={f:fit(r=>r.f),l:fit(r=>r.wa-r.f),n:rr.length,end:R.at(-1).d}}}
   O.waterFor=d=>{const g=k=>(days||{})[k]||{},c=[[1,.5],[2,.3],[3,.2]].map(([j,w])=>[num(g(addDay(d,-j)).c),w]).filter(([v])=>v!=null),y=g(addDay(d,-1));let v=0,any=false;
     if(MN.c!=null&&c.length>=2){v+=K.c*(c.reduce((a,[x,w])=>a+x*w,0)/c.reduce((a,[,w])=>a+w,0)-MN.c)/100;any=true}
     if(MN.na!=null&&num(y.na)!=null){v+=K.na*(y.na-MN.na)/1000;any=true}if(MN.h2o!=null&&num(y.h2o)!=null){v+=K.h2o*(y.h2o-MN.h2o)/32;any=true}
@@ -696,7 +743,7 @@ function lab(list,days,st,demo){
   const X=P.map(p=>xB(p.ffm??O.now.ffm,p.fm??O.now.f,p.ex,p.intake)),m=blr(X,P.map(p=>p.burn-p.tef),[481,28.1,3,.7,10],[400,5,3,.3,15],350,W/7);
   m.Ib=Ib;m.x=xB;O.m=m;O.perSd=m.s*Math.sqrt(W/7);
   m.fit=P.map((p,i)=>dot(X[i],m.b)+p.tef);
-  const tf=O.typ.tf,bx=xB(O.now.ffm,O.now.f,O.typ.ex,Ib);O.maint=dot(bx,m.b)/(1-tf);O.maintSe=Math.sqrt(qf(bx,m.cov))/(1-tf);
+  const tf=O.typ.tf,bx=xB(O.now.ffm,O.now.f,O.typ.ex,Ib);O.burnAt=(ffm,fm,I,ex=O.typ.ex)=>dot(xB(ffm,fm,ex,I),m.b)/(1-tf);O.maint=dot(bx,m.b)/(1-tf);O.maintSe=Math.sqrt(qf(bx,m.cov))/(1-tf);
   O.formula=(370+21.6*O.now.ffm*KG);
   /* daily intake that holds a planned storage rate (kcal/day) at a given composition; burn depends on intake through g */
   O.solve=(ffm,fm,store,ex=O.typ.ex)=>{const b=m.b,B0=b[0]+b[1]*ffm*KG+b[2]*fm*KG+b[3]*ex-b[4]*Ib/100,I=(B0/(1-tf)+store)/(1-b[4]/100/(1-tf)),x=xB(ffm,fm,ex,I);
@@ -742,7 +789,7 @@ function labSample(){let s=11;const rnd=()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.im
     const bf=F/(F+L)*100,ppl=pro/L,dl=(-.35+.2*eb/500+.55*sat(ppl/reqP(bf,eb))+.03*((lift?4:3)-3))/7,df=(eb-dl*RL)/RF;L+=dl;F+=df;
     const c3=cH.length<3?220:.5*cH.at(-1)+.3*cH.at(-2)+.2*cH.at(-3),wat=1.1*(c3-220)/100+.3*(prevNa-3200)/1000+.25*(prevH-90)/32,w=F+L+wat+nrm()*.5;
     days[d]={kcal:Math.round(k),p:Math.round(pro),c:Math.round(c),fat:Math.round(fat),na:Math.round(na),h2o:Math.round(h2o),cx:Math.round(cx),wx:Math.round(wx)};
-    if(rnd()>.05){const fm=w*(F/(F+L)+nrm()*.009);list.push({d,w,f:fm,l:w-fm})}cH.push(c);prevNa=na;prevH=h2o}
+    if(rnd()>.05){const tw=.72*L+.9*wat+nrm()*.3,fm=w*(F/(F+L)+nrm()*.009)-.4*(tw-.72*L-.9*wat);list.push({d,w,f:fm,l:w-fm,tw})}cH.push(c);prevNa=na;prevH=h2o}
   return{list,days}}
 
 /* ---------- add-on: Lab page, charts, food log ---------- */
@@ -765,13 +812,13 @@ function lchart(svg,c){const W=svg.clientWidth;if(!W)return;const H=+svg.getAttr
   g+=`<text x="${(m.l+W-m.r)/2}" y="${H-4}" text-anchor="middle">${c.xl||''}</text>`;
   for(const b of B)if(b.pts.length>1)g+=`<path d="${b.pts.map((p,i)=>(i?'L':'M')+X(p[0]).toFixed(1)+','+Y(p[2]).toFixed(1)).join('')}${[...b.pts].reverse().map(p=>'L'+X(p[0]).toFixed(1)+','+Y(p[1]).toFixed(1)).join('')}Z" fill="${b.color}" opacity=".15"/>`;
   g+=D.map(p=>`<circle cx="${X(p.x)}" cy="${Y(p.y)}" r="${p.r||4.5}" fill="${p.color||c.color}" opacity="${p.op??.55}"/>`).join('');
-  for(const l of L)if(l.pts.length>1)g+=`<path d="${l.pts.map((p,i)=>(i?'L':'M')+X(p[0]).toFixed(1)+','+Y(p[1]).toFixed(1)).join('')}" fill="none" stroke="${l.color}" stroke-width="${l.wd||2.5}" ${l.dash?'stroke-dasharray="6 5"':''} stroke-linejoin="round"/>`;
+  for(const l of L)if(l.pts.length>1)g+=`<path d="${l.pts.map((p,i)=>(i?'L':'M')+X(p[0]).toFixed(1)+','+Y(p[1]).toFixed(1)).join('')}" fill="none" stroke="${l.color}" stroke-width="${l.wd||2.5}" ${l.dash?'stroke-dasharray="6 5"':l.dot?'stroke-dasharray="1.5 4.5"':''} stroke-linejoin="round"/>`;
   const mk=c.marks||[];mk.forEach((k,i)=>{const x=X(k.x),near=mk.length===2&&Math.abs(X(mk[0].x)-X(mk[1].x))<70,an=!near?'middle':(X(k.x)<=X(mk[1-i].x)?'end':'start');
     g+=`<line x1="${x}" x2="${x}" y1="${m.t}" y2="${H-m.b}" stroke="var(--ink)" stroke-dasharray="${k.solid?'':'4 4'}"/><text x="${an==='end'?x-3:an==='start'?x+3:x}" y="${m.t-8}" text-anchor="${an}" style="fill:var(--ink);font-weight:700">${k.label}</text>`});
   svg.innerHTML=g}
 const lcard=(col,lbl,big,note,cf)=>`<div style="--c:${col}"><div class="lbl">${lbl}</div><div class="big">${big}</div>${note||cf?`<p class="note" style="margin:6px 0 0">${note||''}${cf?` <span class="conf ${cf[0]}">${cf[1]}</span>`:''}</p>`:''}</div>`;
 
-const needs=(id,n,what)=>{const e=$(id);if(e)e.textContent=n>0?`Needs ${n} more ${what} before ideal`:''};
+const needs=(id,n,what)=>{const e=$(id);if(e)e.textContent=n>0?`Needs ${n} more ${n===1?what.replace(/s$/,''):what} before ideal`:''};
 function renderLab(LB,ctx){
   const lf=ctx.lbf,U=ctx.u,mu=v=>v/lf,gate=$('labGate'),W=LB.W||Math.round(cl01(+A().settings.lookback||14,10,28)),need=W+14;
   $('labDemo').textContent=LABDEMO?'Back to my data':'Preview with sample data';$('labDemoNote').hidden=!LABDEMO;
@@ -842,11 +889,55 @@ function renderLab(LB,ctx){
       eff(L[4],4).replace('<div class="lbl"></div>','<div class="lbl">One more lifting day a week</div>'),
       lcard('var(--fat)','Biggest deficit at ≤ 0.25 lean per fat',ceil?`${f0(ceil)} <small>kcal / day</small>`:'–',ceil?`About ${f1(mu(ceil*7/(RF*.85)))} ${U} of fat a week at ${f1(now.bf)}% body fat and your planned protein. It shrinks as you get leaner.`:'Every deficit costs more than that at your current protein; more protein or lifting moves it.')].join('');
     $('lcText').textContent=`Solid lines: at your body fat now (${f1(now.bf)}%); dashed: at your goal (${f1(bfG)}%). Both use your plan's protein. Dots are your own periods: each one alone is noisy, the lines pool all of them. Setup → Cost of progress → "Driver model" feeds these into your plan.`}
+  renderMaps(LB,ctx);renderPeak(LB,ctx);needs('nd_m',iP-full,'days');needs('nd_pk',21-wn,'mornings');
   /* ---- rates ---- */
   const r=LB.rates,sl=A().settings;
   $('lrText').innerHTML=`Fat loss: <b>${r.fat!=null?f2(mu(r.fat))+' '+U+'/wk':'–'}</b> is the fastest you've sustained (80th percentile of ${r.nF} fat-loss periods, after taking out scale noise). Muscle: the driver model puts your ceiling at <b>${r.leanModel!=null?f2(mu(r.leanModel))+' '+U+'/wk':'–'}</b> in a 400 kcal surplus with enough protein${r.lean!=null?`, and the best you've logged is ${f2(mu(r.lean))}`:''}. Your sliders: ${sl.maxFat} and ${sl.maxLean} ${sl.unit}/wk. Setup → Limits → "Measured" uses these.`;
   drawLab()}
-const LCH={};function drawLab(){for(const id in LCH){const s=$(id);if(s&&LCH[id])lchart(s,LCH[id])}}
+const LCH={};function drawLab(){for(const id in LCH){const s=$(id);if(s&&LCH[id])(LCH[id].hm?hmap:lchart)(s,LCH[id])}}
+/* heat map: cells coloured by value; grey = breaks your safe-zone limit; faded = outside anything you've logged; star = best */
+function hmap(svg,c){const W=svg.clientWidth;if(!W)return;const H=+svg.getAttribute('height'),m={t:10,r:10,b:42,l:52};svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
+  const nx=c.xs.length,ny=c.ys.length,cw=(W-m.l-m.r)/nx,chh=(H-m.t-m.b)/ny,ok=c.cells.filter(q=>q.ok).map(q=>q.v),lo=Math.min(...ok),hi=Math.max(...ok);let g='';
+  for(const q of c.cells){const x=m.l+q.i*cw,y=H-m.b-(q.j+1)*chh,t=q.ok&&hi>lo?(q.v-lo)/(hi-lo):.5;
+    g+=`<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${(cw+.6).toFixed(1)}" height="${(chh+.6).toFixed(1)}" fill="${q.ok?`color-mix(in srgb,${c.color} ${Math.round(10+t*85)}%,var(--card))`:'var(--plane)'}" opacity="${q.trust?1:.5}"/>`}
+  const xt=Math.max(1,Math.round(nx/5)),yt=Math.max(1,Math.round(ny/5));
+  c.xs.forEach((v,i)=>{if(i%xt===0)g+=`<text x="${m.l+(i+.5)*cw}" y="${H-24}" text-anchor="middle">${f0(v)}</text>`});
+  c.ys.forEach((v,j)=>{if(j%yt===0)g+=`<text x="${m.l-6}" y="${H-m.b-(j+.5)*chh+4}" text-anchor="end">${f0(v)}</text>`});
+  g+=`<text x="${(m.l+W-m.r)/2}" y="${H-4}" text-anchor="middle">${c.xl}</text><text transform="translate(12,${(m.t+H-m.b)/2}) rotate(-90)" text-anchor="middle">${c.yl}</text>`;
+  if(c.best){const x=m.l+(c.best.i+.5)*cw,y=H-m.b-(c.best.j+.5)*chh;g+=`<circle cx="${x}" cy="${y}" r="8" fill="var(--acc)" stroke="#111" stroke-width="2"/>`}
+  if(c.now){const x=m.l+(c.now.i+.5)*cw,y=H-m.b-(c.now.j+.5)*chh;g+=`<circle cx="${x}" cy="${y}" r="6" fill="none" stroke="var(--ink)" stroke-width="2.5"/>`}
+  svg.innerHTML=g}
+function renderMaps(LB,ctx){const LM=LB.lean,lf=ctx.lbf,U=ctx.u,mu=v=>v/lf,now=LB.now;if(!LM||!LB.burnAt)return;
+  const ffm=now.ffm,fm=now.f,bf=now.bf,mt=LB.maint,room=ctx.room||{leanWk:0,fatWk:0},ys=Array.from({length:14},(_,j)=>Math.round((.6+.9*j/13)*ffm/5)*5);
+  const Ps=LB.P||[],iR=Ps.length?[Math.min(...Ps.map(q=>q.intake))-150,Math.max(...Ps.map(q=>q.intake))+150]:null,pR=Ps.length?[Math.min(...Ps.map(q=>q.prot??1e9))-15,Math.max(...Ps.map(q=>q.prot??-1e9))+15]:null;
+  const out=(I,pg)=>{const eb=I-LB.burnAt(ffm,fm,I),l=LM.lean(eb,pg/ffm,bf),f=(eb*7-l*RL)/RF;return{eb,l,f}};
+  const build=(xs,score,okf)=>{const cells=[];xs.forEach((I,i)=>ys.forEach((pg,j)=>{const o=out(I,pg);cells.push({i,j,I,pg,o,v:score(o),ok:okf(o),trust:!!iR&&I>=iR[0]&&I<=iR[1]&&pg>=pR[0]&&pg<=pR[1]})}));
+    const okc=cells.filter(q=>q.ok);let best=null;if(okc.length){const top=Math.max(...okc.map(q=>q.v));best=okc.filter(q=>q.v>=top-.01).sort((a,b)=>a.pg-b.pg)[0]}return{cells,best}};
+  const near=(xs,I,pg)=>({i:xs.reduce((b,x,i)=>Math.abs(x-I)<Math.abs(xs[b]-I)?i:b,0),j:ys.reduce((b,y,j)=>Math.abs(y-pg)<Math.abs(ys[b]-pg)?j:b,0)});
+  const xsF=Array.from({length:23},(_,i)=>Math.round((mt-1200+50*i)/10)*10),xsG=Array.from({length:23},(_,i)=>Math.round((mt+100+50*i)/10)*10);
+  const lim=room.leanWk,fimF=room.fatWk,F=build(xsF,o=>-o.f,o=>o.eb<0&&o.l>=-lim),G=build(xsG,o=>o.l,o=>o.eb>0&&o.l>0&&o.f<=fimF);
+  const nowI=LB.typ.intake,nowP=LB.typ.p;
+  LCH.k8={hm:1,color:'var(--fat)',xs:xsF,ys,cells:F.cells,best:F.best,now:nowI&&nowP&&nowI<mt?near(xsF,nowI,nowP):null,xl:'Calories a day',yl:'Protein g/day'};
+  LCH.k9={hm:1,color:'var(--lean)',xs:xsG,ys,cells:G.cells,best:G.best,now:nowI&&nowP&&nowI>mt?near(xsG,nowI,nowP):null,xl:'Calories a day',yl:'Protein g/day'};
+  const tx=(b,goal)=>b?`<b>Best inside your safe zone:</b> about ${f0(b.I)} kcal and ${f0(b.pg)} g protein a day → ${sg(mu(b.o.f),2)} ${U} fat and ${sg(mu(b.o.l),2)} ${U} lean a week.`:`Nothing on this map stays inside your ${goal}. Widen it by giving yourself more time, raising your limits in Setup, or easing the goal.`;
+  $('k8t').innerHTML=tx(F.best,'lean-loss limit');$('k9t').innerHTML=tx(G.best,'fat-gain limit');
+  $('mapLead').innerHTML=`Every combination of daily calories and protein, run through your burn and cost-of-progress models. Grey squares break your safe zone: right now that means losing more than <b>${f2(mu(lim))} ${U} lean a week</b> on a cut, or gaining more than <b>${f2(mu(fimF))} ${U} fat a week</b> on a gain. The yellow dot is the best square; the ring is where you've been eating lately.`;
+  $('mapNote').textContent=`Cardio and weights calories are held at your recent averages (${f0(LB.typ.ex)} kcal a day combined), at ${f1(bf)}% body fat. Faded squares are outside anything you've logged, so they're the model's guess, not your data. The limits come from the Timeline's safe zone and tighten toward contest day.`}
+function renderPeak(LB,ctx){const st=A().settings,lf=ctx.lbf,U=ctx.u,now=LB.now;if(!now||!isFinite(now.ffm))return;
+  const dN=Math.round(cl01(+st.pkDays||2,1,3)),gpl=cl01(+st.pkG||2.5,1,5),load=Math.round(gpl*now.ffm/5)*5,usual=LB.typC??LB.typ.c??250,Kc=LB.K.c,wsum=[.5,.8,1][dN-1],gain=Kc*Math.max(0,load-usual)/100*wsum;
+  $('o_pkDays').textContent=dN+(dN>1?' days':' day');$('o_pkG').textContent=`${(gpl*lf).toFixed(2)} g/${U} lean · ${f0(load)} g`;
+  const ct=ctx.contest||nextJ4(),dTo=Math.round((pd(ct)-today())/DAY),pPro=Math.round((LB.typ.p||now.ffm)/5)*5,fatG=Math.round(.25*now.w/5)*5,na=LB.MN.na,h2o=LB.MN.h2o,oz=A().settings.unit==='kg'?29.5735:1;
+  $('pkLead').innerHTML=`For a stage look you want to be full and tight, not light, so this loads carbs and holds sodium and water steady instead of cutting them. Contest day is <b>${pd(ct).toLocaleDateString('en',{weekday:'short',month:'short',day:'numeric'})}</b>${dTo>7?`; peak week starts in ${dTo-7} days`:dTo>=0?', this is peak week':''}.`;
+  $('pkCards').innerHTML=[lcard('var(--carb)','Carbs on each load day',`${f0(load)} <small>g</small>`,`vs your usual ${f0(usual)} g. Mostly starchy, low-fiber carbs.`),
+    lcard('var(--calc)','Expected scale rise',`${sg(gain/lf,1)} <small>${U}</small>`,`From your measured ${f1(Kc/lf)} ${U} per extra 100 g carbs${LB.water&&LB.water.n>=7?'':' (still a starting value)'}. Mostly glycogen and the water it pulls into muscle.`),
+    lcard('var(--fat)','Hold sodium at',na!=null?`${f0(na)} <small>mg</small>`:'usual',`Your average. Dropping it in the last days tends to flatten you.`),
+    lcard('var(--lean)','Hold water at',h2o!=null?`${f0(h2o*oz)} <small>${U==='kg'?'ml':'oz'}</small>`:'usual',`Your average. Keep drinking normally through contest morning.`)].join('');
+  const day=k=>new Date(pd(ct).getFullYear(),pd(ct).getMonth(),pd(ct).getDate()+k).toLocaleDateString('en',{weekday:'short',month:'short',day:'numeric'}),rows=[];
+  rows.push([day(-dN-1),`${f0(usual)} g, lower fiber`,`${pPro} g`,'usual',na!=null?f0(na)+' mg':'usual',h2o!=null?f0(h2o*oz)+(U==='kg'?' ml':' oz'):'usual']);
+  for(let k=dN;k>=1;k--)rows.push([day(-k)+' · load',`${f0(load)} g`,`${pPro} g`,`${fatG} g (low)`,na!=null?f0(na)+' mg':'usual',h2o!=null?f0(h2o*oz)+(U==='kg'?' ml':' oz'):'usual']);
+  rows.push([day(0)+' · contest',`${f0(usual)} g in small meals`,`${pPro} g`,'low','usual','sip normally']);
+  $('pkT').innerHTML=rows.map(r=>`<tr>${r.map((c,i)=>`<td>${i?c:`<b>${c}</b>`}</td>`).join('')}</tr>`).join('');
+  $('pkNote').textContent=`${LB.tbw?`Your body water reading should climb with the scale over the load days. If weight rises but body water doesn't, or you feel bloated, ease off: that's carbs spilling over rather than filling muscle. `:'Log body water from your scale and it will show whether the load is filling muscle. '}Try a practice run on an ordinary week first to see how you respond. Evidence on peak-week tricks is limited; being lean matters far more. Not medical advice.`}
 
 /* ---------- food & training log ---------- */
 const GF={kcal:'g_kcal',p:'g_p',c:'g_c',fat:'g_fat',na:'g_na',h2o:'g_h2o',cx:'g_cx',wx:'g_wx'};
@@ -893,15 +984,18 @@ $('mfpBtn').addEventListener('click',()=>doMFP($('mfpBox').value));
 $('mfpFile').addEventListener('change',async e=>{for(const f of e.target.files||[])doMFP(await f.text());e.target.value=''});
 $('labDemo').addEventListener('click',()=>{LABDEMO=!LABDEMO;render()});
 
-let CH=[];
+let CH=[],ZONE=null;
 function render(){
+  /* contest day defaults to the nearest coming July 4 and rolls over the day after; a custom date rolls to July 4 once it has passed */
+  {const s0=A().settings;if(s0.targetAuto!==false||!s0.target||pd(s0.target)<today()){if(s0.target!==nextJ4()||s0.targetAuto===false){s0.target=nextJ4();s0.targetAuto=true;save()}}
+   $('s_target').value=s0.target;$('j4').hidden=s0.targetAuto!==false;$('j4n').textContent=s0.targetAuto!==false?'Rolls over to next July 4 the day after each contest.':'Custom date. Goes back to July 4 once it has passed.'}
   const D_=A(),st=D_.settings,u=st.unit,empty=!D_.entries.length,list=correctList([...D_.entries].sort((a,b)=>a.d<b.d?-1:1)),M=corrModel();
   const LB=lab(list,D_.days||{},st);LAB=LB;const watOn=S.waterOn!==false;
   /* 7. take the water implied by recent carbs, sodium, water drunk and drinks out of weight (and so out of lean) */
-  if(watOn)for(const e of list){const v=LB.waterBy[e.d];if(v){e.wat=v;e.w-=v;e.l-=v;e.ls-=v}}
+  if(watOn)for(const e of list){const v=LB.waterBy[e.d],df=LB.fatBy?LB.fatBy[e.d]:0;if(v){e.wat=v;e.w-=v;e.l-=v;e.ls-=v}if(df){e.f-=df;e.l+=df;e.ls+=df}}
   renderDays();
   document.querySelectorAll('#watSeg button').forEach(b=>b.classList.toggle('on',(b.dataset.w==='1')===watOn));
-  $('watNote').textContent=LB.water?`Measured from ${LB.water.n} mornings: ${sg(LB.water.b[1]/LB.fx,1)} ${u} per extra 100 g carbs over the last three days. Weights, lean mass and every trend use the corrected numbers; the log shows what the scale said.`:`Uses a typical ${u==='kg'?'0.36 kg':'0.8 lb'} per extra 100 g carbs until you have 14 mornings with the day before's food logged.`;
+  $('watNote').textContent=(LB.tbw&&LB.tbw.n>=7?`Mornings with a body water reading use it directly (${LB.tbw.b.toFixed(2)} ${u} of weight per ${u} of body-water swing). Other mornings: `:'')+(LB.water?`Measured from ${LB.water.n} mornings: ${sg(LB.water.b[1]/LB.fx,1)} ${u} per extra 100 g carbs over the last three days. Weights, lean mass and every trend use the corrected numbers; the log shows what the scale said.`:`Uses a typical ${u==='kg'?'0.36 kg':'0.8 lb'} per extra 100 g carbs until you have 14 mornings with the day before's food logged.`);
   document.querySelectorAll('#protSeg button').forEach(b=>b.classList.toggle('on',b.dataset.p===st.protSrc));
   document.querySelectorAll('#limSeg button').forEach(b=>b.classList.toggle('on',b.dataset.l===st.limSrc));
   renderBk();
@@ -919,7 +1013,7 @@ function render(){
     document.querySelectorAll('#src button').forEach(b=>b.classList.toggle('on',b.dataset.s===st.costSrc));
     $('s_costFat').disabled=$('s_costLean').disabled=false;
     $('empty').hidden=false;$('tb').innerHTML='';CH.forEach(c=>{c._cfg=null;c.innerHTML=''});
-    if(LABDEMO){const sm=LABS||(LABS=labSample()),Ld=lab(sm.list,sm.days,{unit:'lb',lookback:14});renderLab(Ld,{u:'lb',lbf:1,eb:-400,ppl:1,goal:Ld.ready?{ffm:Ld.now.ffm,f:Ld.now.f-12}:null})}else renderLab(LB,{u,lbf:u==='lb'?1:1/KG,eb:0,ppl:1,goal:null});
+    if(LABDEMO){const sm=LABS||(LABS=labSample()),Ld=lab(sm.list,sm.days,{unit:'lb',lookback:14});renderLab(Ld,{u:'lb',lbf:1,eb:-400,ppl:1,goal:Ld.ready?{ffm:Ld.now.ffm,f:Ld.now.f-12}:null,room:{leanWk:.12,fatWk:.25},contest:nextJ4()})}else renderLab(LB,{u,lbf:u==='lb'?1:1/KG,eb:0,ppl:1,goal:null,room:null,contest:st.target});
     const setH=num(st.height);$('hTag').style.display=hOv[who]==null&&setH?'':'none';
     if(setH){const[ft,i]=ftin(setH);$('n_ft').placeholder=ft+' ft';$('n_in').placeholder=i+' in';$('n_cm').placeholder=Math.round(setH)+' cm'}else{$('n_ft').placeholder='ft';$('n_in').placeholder='in';$('n_cm').placeholder='cm'}
     return}
@@ -972,7 +1066,7 @@ function render(){
   $('leg1').innerHTML=legend(bone!=null);
   const rows=[...list].reverse();
   $('empty').hidden=!!rows.length;
-  $('tb').innerHTML=rows.map(e=>`<tr><td>${pd(e.d).toLocaleDateString('en',{month:'short',day:'numeric',year:'numeric'})}</td><td>${f1(e.w)}${e.wat&&Math.abs(e.wat)>=.05?`<br><span class="note">scale ${f1(e.raw.w)}</span>`:''}</td><td><b>${f1(bfOf(e))}%</b></td><td>${f1(e.f)}</td><td>${f1(e.ls)}</td><td>${e.s==null&&e.b!=null?'<span class="note">'+f1(e.b)+'</span>':f1(e.b)}</td><td class="note">${f1(e.rawBF)}%</td><td><button type="button" data-del="${e.d}" aria-label="Delete ${e.d}">Delete</button></td></tr>`).join('');
+  $('tb').innerHTML=rows.map(e=>`<tr><td>${pd(e.d).toLocaleDateString('en',{month:'short',day:'numeric',year:'numeric'})}</td><td>${f1(e.w)}${e.wat&&Math.abs(e.wat)>=.05?`<br><span class="note">scale ${f1(e.raw.w)}</span>`:''}</td><td><b>${f1(bfOf(e))}%</b></td><td>${f1(e.f)}</td><td>${f1(e.ls)}</td><td>${e.s==null&&e.b!=null?'<span class="note">'+f1(e.b)+'</span>':f1(e.b)}</td><td class="note">${f1(e.rawBF)}%${e.tw!=null?`<br>water ${f1(e.tw)}`:''}</td><td><button type="button" data-del="${e.d}" aria-label="Delete ${e.d}">Delete</button></td></tr>`).join('');
 
   /* ---- page 2: goals ---- */
   const mx=Math.max(cur.w,p.W);
@@ -1008,6 +1102,36 @@ function render(){
   cards+=`<div style="--c:var(--wt)"><h3>Body weight</h3><div class="big">${sg(wWk)} <small>${u}/wk</small></div>${dl([
     [`Now (${N}-day avg)`,`${f1(cur.w)} ${u}`],['Plan ends at',`${f1(p.W)} ${u}`],['Net change',`${sg(p.W-cur.w,1)} ${u}`],['Your trend',tr.w==null?'–':`${sg(tr.w*7)} ${u}/wk`],['Trend lands at',`${land(cur.w,tr.w)} ${u}`]])}</div>`;
   $('need').innerHTML=cards;
+  /* ---- if nothing changes ---- */
+  const lD=t=>new Date(+last+t*DAY).toLocaleDateString('en',{month:'short',day:'numeric',year:'numeric'}),PC=LB.pace;
+  const paceF=(t,sv)=>sv<0?cur.f*Math.exp(sv/cur.f*t):cur.f+sv*t,paceL=(t,sv)=>cur.l+sv*t;
+  needs('nd_pace',PC?28-PC.n:28,'weigh-ins');
+  if(!PC)$('paceCards').innerHTML='<p class="note">Appears after about a week of weigh-ins.</p>';
+  else{const fs=PC.f.s/lbf,ls=PC.l.s/lbf,fse=PC.f.se/lbf,lse=PC.l.se/lbf,z=1.28,dF=p.F<cur.f?-1:1;
+    const eta=(sf,sl)=>{let tF=0,tL=0;if(p.F<cur.f-.05){if(sf>=0)return Infinity;tF=Math.log(p.F/cur.f)/(sf/cur.f)}else if(p.F>cur.f+.05){if(sf<=0)return Infinity;tF=(p.F-cur.f)/sf}
+      if(p.L>cur.l+.05){if(sl<=0)return Infinity;tL=(p.L-cur.l)/sl}const t=Math.max(tF,tL);return paceL(t,sl)<p.L-.3?Infinity:t};
+    const mid=eta(fs,ls),best=eta(fs+z*fse*dF,ls+z*lse),worst=eta(fs-z*fse*dF,ls-z*lse);
+    const why=fs>=0&&p.F<cur.f?'fat is holding or rising':ls<0&&p.L>=cur.l-.05?'lean is drifting below your goal':ls<=0&&p.L>cur.l?'lean isn\u2019t rising':'the trend points the wrong way';
+    const Fe=paceF(days,fs),Le=paceL(days,ls),Fr=[paceF(days,fs-z*fse),paceF(days,fs+z*fse)].sort((a,b)=>a-b),Lr=[paceL(days,ls-z*lse),paceL(days,ls+z*lse)];
+    $('paceCards').innerHTML=`<div style="--c:var(--ink)"><div class="lbl">You reach your goal composition around</div><div class="big">${isFinite(mid)?lD(mid):'Not at this pace'}</div><p class="note" style="margin:6px 0 0">${isFinite(mid)?`Likely ${isFinite(best)?lD(best):'–'} to ${isFinite(worst)?lD(worst):'later, or not at all'}. ${mid<=days?`That's ${Math.round((days-mid)/7)} weeks before contest day.`:`That's ${Math.round((mid-days)/7)} weeks after contest day.`}`:`At the current trend ${why}.`} Pace: ${sg(fs*7)} ${u} fat and ${sg(ls*7)} ${u} lean a week.</p></div>
+      <div style="--c:var(--bf)"><div class="lbl">On contest day, ${tgt.toLocaleDateString('en',{month:'short',day:'numeric'})}, you'd be at</div><div class="big">${f1(Fe/(Fe+Le)*100)}% <small>body fat</small></div><p class="note" style="margin:6px 0 0">${f1(Fe)} ${u} fat (likely ${f1(Fr[0])}–${f1(Fr[1])}) and ${f1(Le-BN)} ${u} lean (likely ${f1(Lr[0]-BN)}–${f1(Lr[1]-BN)}), against goals of ${f1(p.F)} and ${f1(p.L-BN)}.</p></div>`}
+  /* ---- safe zone: your two rules. Weeks to lose the fat at your max loss rate, and to rebuild the lean at your max gain rate, each including what the other costs; the slower one must fit before contest day ---- */
+  const rFz=Math.max(.02,mF),rLz=Math.max(.02,mL);
+  const needW=(F,L)=>{let Fl=Math.max(0,F-p.F),Gl=0;for(let it=0;it<40;it++){Gl=Math.max(0,p.L-L+cf*Fl);Fl=Math.max(0,F-p.F+cl*Gl)}return Math.max(Fl/rFz,Gl/rLz)};
+  const ceilF=(L,w)=>{if(needW(0,L)>w)return null;let lo=0,hi=p.F+rFz*w+80;if(needW(hi,L)<=w)return hi;for(let j=0;j<40;j++){const mm=(lo+hi)/2;needW(mm,L)<=w?lo=mm:hi=mm}return lo};
+  const floorL=(F,w)=>{let hi=Math.max(p.L,cur.l)+80,lo=0;if(needW(F,hi)>w)return null;if(needW(F,0)<=w)return 0;for(let j=0;j<40;j++){const mm=(lo+hi)/2;needW(F,mm)<=w?hi=mm:lo=mm}return hi};
+  const w0=days/7,cNow=ceilF(cur.l,w0),fNow=floorL(cur.f,w0),fatRoom=cNow!=null?cNow-cur.f:null,leanRoom=fNow!=null?cur.l-fNow:null;
+  ZONE={fatWk:fatRoom!=null?Math.max(0,fatRoom)/Math.max(1,w0)*lbf:0,leanWk:leanRoom!=null?Math.max(0,leanRoom)/Math.max(1,w0)*lbf:0};
+  const zc=(ok,lbl,big,note)=>`<div style="--c:${ok?'var(--lean)':'var(--fat)'}"><div class="lbl">${lbl}</div><div class="big">${big}</div><p class="note" style="margin:6px 0 0">${note}</p></div>`;
+  $('zoneCards').innerHTML=zc(fatRoom!=null&&fatRoom>=0,'Fat room today',fatRoom==null?'–':`${sg(fatRoom,1)} <small>${u}</small>`,fatRoom==null?'Your lean mass is already too low to rebuild in time.':fatRoom>=0?`Fat could rise this much and you could still lose it, and pay its muscle cost, by contest day.`:`You're above the ceiling: the goal is out of reach by ${dateTxt} at your limits.`)+
+    zc(leanRoom!=null&&leanRoom>=0,'Lean room today',leanRoom==null?'–':`${sg(-leanRoom,1)} <small>${u}</small>`,leanRoom==null?'Fat is already too high to lose in time.':leanRoom>=0?`Lean could drop this much and you could still rebuild it, and lose the fat that comes with it, in time.`:`You're below the floor: there isn't time to rebuild to goal.`)+
+    zc(true,'Limits behind this',`${rFz.toFixed(2)} / ${rLz.toFixed(2)}`,`${u}/wk fat loss / lean gain, with costs ${cf.toFixed(2)} lean per fat and ${cl.toFixed(2)} fat per lean. Change them in Setup (measured or sliders).`);
+  {const pts=[],st_=Math.max(1,Math.round(days/70));for(let t=0;;t=Math.min(days,t+st_)){const Lp=cur.l+(p.L-cur.l)*t/days,Fp=cur.f+(p.F-cur.f)*t/days,w=(days-t)/7;pts.push([+last+t*DAY,Lp,Fp,ceilF(Lp,w),floorL(Fp,w)]);if(t>=days)break}
+   const capF=Math.max(cur.f,p.F)*1.6+5,minL=Math.min(cur.l,p.L)*.85,sF=PC?PC.f.s/lbf:null,sL=PC?PC.l.s/lbf:null;
+   $('c5')._cfg={dual:1,x0:+last,x1:+tgt,lines:[{axis:'L',color:'var(--lean)',goal:1,pts:pts.map(q=>[q[0],q[1]-BN])},{axis:'L',color:'var(--lean)',dot:1,pts:pts.filter(q=>q[4]!=null&&q[4]>=minL).map(q=>[q[0],q[4]-BN])},
+     ...(PC?[{axis:'L',color:'var(--lean)',dash:1,pts:pts.map(q=>[q[0],paceL((q[0]-last)/DAY,sL)-BN])},{axis:'R',color:'var(--fat)',dash:1,pts:pts.map(q=>[q[0],paceF((q[0]-last)/DAY,sF)])}]:[]),
+     {axis:'R',color:'var(--fat)',goal:1,pts:pts.map(q=>[q[0],q[2]])},{axis:'R',color:'var(--fat)',dot:1,pts:pts.filter(q=>q[3]!=null&&q[3]<=capF).map(q=>[q[0],q[3]])}]};
+   $('r5').textContent=`The zone pinches toward contest day: early on there's time to fix almost anything, late there isn't. The plan lines should stay between the dotted limits; if the dashed pace lines cross one, adjust before they do. After contest day it resets to the next July 4.${pts.some(q=>q[3]!=null&&q[3]>capF)?' The fat ceiling is off the top of the chart early in the year.':''}`}
   const x0=+pd(list[0].d),x1=Math.max(+tgt,+last+DAY),P=(arr,get)=>list.map((e,i)=>[+pd(e.d),get?get(e):arr[i]]).filter(q=>q[1]!=null);
   const path=(c,g)=>[[+last,c],[+tgt,g]];
   $('c1')._cfg={dual:1,x0,x1,lines:[{axis:'L',color:'var(--lean)',dots:1,pts:P(0,e=>e.ls)},{axis:'L',color:'var(--lean)',pts:P(sls)},{axis:'L',color:'var(--lean)',dash:1,goal:1,pts:path(sls.at(-1),p.L-BN)},
@@ -1069,8 +1193,8 @@ function render(){
   $('k2t').innerHTML=cv.fitL?`Each dot is a ${look}-day period where you gained lean. At <b>${f1(xNowL)}</b> ${hm?'FFMI':u+' lean'} your history says each ${u} of lean costs <b>${f2(cl01(cv.fitL(xNowL),-2,4))} ${u}</b> of fat. ${Math.abs(xGoalL-xNowL)>.05?`At your goal (${f1(xGoalL)}) it's <b>${f2(cl01(cv.fitL(xGoalL),-2,4))}</b>. `:''}${cv.fitL(xGoalL)>cv.fitL(xNowL)+.02?'Muscle gets more expensive the closer you get to your ceiling.':''} The plan uses <b>${f2(cl)}</b> ${useC&&clC!=null?'from this curve':'from your slider'}.`:`${cv.lg.length} muscle-gain period${cv.lg.length===1?'':'s'} so far; the curve needs 3. The plan uses your slider, <b>${f2(cl)}</b>.`;
   $('kNote').textContent=`Periods are ${look} days long (the trend lookback slider). A curve is only trusted across the range your data covers; past that it holds its last value. With measured curves on, the plan uses each curve's value halfway between now and your goal; until a curve has 3 periods, it falls back to the slider.`;
   CH.forEach(c=>draw(c,c._cfg||{}));
-  if(LABDEMO){const sm=LABS||(LABS=labSample()),Ld=lab(sm.list,sm.days,{unit:'lb',lookback:14});renderLab(Ld,{u:'lb',lbf:1,eb:-400,ppl:1,goal:Ld.ready?{ffm:Ld.now.ffm,f:Ld.now.f-12}:null})}
-  else renderLab(LB,{u,lbf,eb:eDay,ppl:pplPlan,goal:{ffm:p.L*lbf,f:p.F*lbf}});
+  if(LABDEMO){const sm=LABS||(LABS=labSample()),Ld=lab(sm.list,sm.days,{unit:'lb',lookback:14});renderLab(Ld,{u:'lb',lbf:1,eb:-400,ppl:1,goal:Ld.ready?{ffm:Ld.now.ffm,f:Ld.now.f-12}:null,room:{leanWk:.12,fatWk:.25},contest:nextJ4()})}
+  else renderLab(LB,{u,lbf,eb:eDay,ppl:pplPlan,goal:{ffm:p.L*lbf,f:p.F*lbf},room:ZONE,contest:st.target});
 }
 
 /* ---------- pages ---------- */
@@ -1080,8 +1204,8 @@ function show(){const id=PAGES[location.hash.slice(1)]?location.hash.slice(1):'n
   $('q').textContent=PAGES[id];CH.forEach(c=>draw(c,c._cfg||{}));drawLab()}
 addEventListener('hashchange',()=>{show();scrollTo(0,0)});
 document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g)location.hash=g.dataset.go});
-CH=['c1','c2','c3','c4','k1','k2'].map($);
-const ro=new ResizeObserver(()=>{CH.forEach(c=>c._cfg&&draw(c,c._cfg));drawLab()});['k3','k4','k5','k6','k7'].forEach(id=>ro.observe($(id)));CH.forEach(c=>ro.observe(c));
+CH=['c1','c2','c3','c4','c5','k1','k2'].map($);
+const ro=new ResizeObserver(()=>{CH.forEach(c=>c._cfg&&draw(c,c._cfg));drawLab()});['k3','k4','k5','k6','k7','k8','k9'].forEach(id=>ro.observe($(id)));CH.forEach(c=>ro.observe(c));
 
 /* ---------- page 1: weigh-in with auto-derivation ---------- */
 /* on the scale (and on DEXA) weight = fat + lean + bone: lean does not include bone */
@@ -1104,14 +1228,14 @@ function derive(){const v={},E=[...A().entries].sort((a,b)=>a.d<b.d?-1:1);for(co
   else $('corrOut').innerHTML='';
   return v}
 F.forEach(k=>$('x_'+k).addEventListener('input',e=>{e.target.value===''?typed.delete(k):typed.add(k);derive()}));
-function clearForm(){typed.clear();F.forEach(k=>$('x_'+k).value='');derive()}
+function clearForm(){typed.clear();F.forEach(k=>$('x_'+k).value='');$('x_tw').value='';derive()}
 function fill(d){const e=A().entries.find(x=>x.d===d);typed.clear();F.forEach(k=>$('x_'+k).value='');
-  if(e){$('x_w').value=e.w;$('x_f').value=e.f;typed.add('w');typed.add('f');if(e.l!=null){$('x_l').value=e.l;typed.add('l')}if(e.s!=null){$('x_b').value=e.s;typed.add('b')}}derive()}
+  if(e){$('x_w').value=e.w;$('x_f').value=e.f;typed.add('w');typed.add('f');if(e.l!=null){$('x_l').value=e.l;typed.add('l')}if(e.s!=null){$('x_b').value=e.s;typed.add('b')}}$('x_tw').value=e&&e.tw!=null?e.tw:'';derive()}
 $('fd').value=iso(today());
 $('fd').addEventListener('change',()=>fill($('fd').value));
 $('f').addEventListener('submit',ev=>{ev.preventDefault();const v=derive(),d=$('fd').value;
   if(!d||v.w==null||v.f==null){$('msg').textContent='Need enough to work out weight and fat mass, for example weight + body fat %, or fat + lean.';return}
-  const e={d,w:+v.w.toFixed(2),f:+v.f.toFixed(2),l:v.l!=null?+v.l.toFixed(2):null,s:v.b!=null?+v.b.toFixed(2):null};
+  const e={d,w:+v.w.toFixed(2),f:+v.f.toFixed(2),l:v.l!=null?+v.l.toFixed(2):null,s:v.b!=null?+v.b.toFixed(2):null};{const tw=num($('x_tw').value);if(tw!=null)e.tw=+tw.toFixed(2)}
   const E=A().entries,i=E.findIndex(x=>x.d===d);i>=0?E[i]=e:E.push(e);save();render();
   $('msg').textContent=who==='guest'?'Using these numbers for this spot check. Not saved.':`${i>=0?'Updated':'Saved'} ${pd(d).toLocaleDateString('en',{month:'short',day:'numeric'})}.`;clearForm()});
 $('tb').addEventListener('click',ev=>{const d=ev.target.dataset.del;if(!d)return;const E=A().entries,i=E.findIndex(x=>x.d===d);lastDel=E.splice(i,1)[0];save();render();$('undo').hidden=false});
@@ -1126,15 +1250,16 @@ $('who').addEventListener('change',e=>{who=e.target.value;lastDel=null;$('undo')
 /* ---------- settings ---------- */
 function showSet(){const st=A().settings;for(const k in DEF){const el=$('s_'+k);if(el)el.value=st[k]}
   const h=num(st.height);if(h){const[ft,i]=ftin(h);$('h_ft').value=ft;$('h_in').value=i;$('h_cm').value=Math.round(h)}else['h_ft','h_in','h_cm'].forEach(id=>$(id).value='')}
-document.addEventListener('input',e=>{const id=e.target.id;if(!id.startsWith('s_'))return;const k=id.slice(2);if(!(k in DEF))return;A().settings[k]=e.target.value;save();render()});
+document.addEventListener('input',e=>{const id=e.target.id;if(!id.startsWith('s_'))return;const k=id.slice(2);if(!(k in DEF))return;A().settings[k]=e.target.value;if(k==='target')A().settings.targetAuto=e.target.value===nextJ4();save();render()});
 ['h_ft','h_in','h_cm'].forEach(id=>$(id).addEventListener('input',()=>{const st=A().settings,c=cmOf($('h_ft').value,$('h_in').value,$('h_cm').value,st.unit==='kg');st.height=c?+c.toFixed(1):'';save();render()}));
 $('units').addEventListener('click',e=>{const to=e.target.dataset.u,D_=A(),from=D_.settings.unit;if(!to||to===from)return;const fx=to==='kg'?KG:1/KG,cv=v=>v==null||v===''?v:+(+v*fx).toFixed(2);
-  D_.entries=D_.entries.map(x=>({d:x.d,w:cv(x.w),f:cv(x.f),l:cv(x.l),s:cv(x.s)}));for(const k of['maxLean','maxFat','goalW'])D_.settings[k]=cv(D_.settings[k]);
+  D_.entries=D_.entries.map(x=>({d:x.d,w:cv(x.w),f:cv(x.f),l:cv(x.l),s:cv(x.s),...(x.tw!=null?{tw:cv(x.tw)}:{})}));for(const k of['maxLean','maxFat','goalW'])D_.settings[k]=cv(D_.settings[k]);
   D_.settings.unit=to;save();showSet();render();clearForm()});
 $('src').addEventListener('click',e=>{const s=e.target.dataset.s;if(!s)return;const st=A().settings;if(s==='slider'&&st.costSrc!=='slider'){st.costFat=+(+$('s_costFat').value).toFixed(2);st.costLean=+(+$('s_costLean').value).toFixed(2)}st.costSrc=s;save();showSet();render()});
 $('protSeg').addEventListener('click',e=>{const v=e.target.dataset.p;if(!v)return;A().settings.protSrc=v;save();render()});
 $('limSeg').addEventListener('click',e=>{const v=e.target.dataset.l;if(!v)return;A().settings.limSrc=v;save();render()});
 $('watSeg').addEventListener('click',e=>{const v=e.target.dataset.w;if(v==null)return;S.waterOn=v==='1';try{localStorage.setItem(K,JSON.stringify(S))}catch(x){}render();derive()});
+$('j4').addEventListener('click',()=>{const s0=A().settings;s0.target=nextJ4();s0.targetAuto=true;save();render()});
 $('reset').addEventListener('click',()=>{const D_=A(),o=D_.settings;D_.settings={...defsFor(o.unit),name:o.name,height:o.height};save();showSet();render()});
 
 /* ---------- backup (saved profile only) ---------- */
