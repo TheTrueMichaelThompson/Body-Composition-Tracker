@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Body recomp tracker</title>
-<meta name="claude:search" content="A body recomposition planner laid out like a consult with a personal trainer, page by page: what you know about your body now, your goals, your timeline, what to eat, and fine-tuning. You log weight, fat, lean and bone mass and it fills in values it can calculate, with a guest mode for spot-checking someone else without saving. Sliders set a goal body fat percentage and muscle to add; it shows BMI and FFMI, plans weekly fat loss and muscle gain, charts the measured cost curves of fat loss and muscle gain, and estimates calories and macros.">
+<meta name="claude:search" content="A body recomposition planner laid out like a consult with a personal trainer, page by page: what you know about your body now, your goals, your timeline, what to eat, and fine-tuning. You log weight, fat, lean and bone mass and it fills in values it can calculate, with a guest mode for spot-checking someone else without saving. A daily food and training log (or a MyFitnessPal import) feeds a lab that measures your real maintenance calories, projects how your burn changes on the way to the goal, estimates your protein need at different body fat levels, models what drives the muscle cost of fat loss and the fat cost of muscle gain, and takes water from carbs and sodium out of scale readings. Sliders set a goal body fat percentage and muscle to add; it shows BMI and FFMI, plans weekly fat loss and muscle gain, charts the measured cost curves of fat loss and muscle gain, and estimates calories and macros.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -40,13 +40,20 @@ header h1{font-size:clamp(28px,5vw,44px);margin-top:10px}
 #guestBar{display:none;background:var(--calc);color:var(--bg);font-size:14px;font-weight:500;padding:8px 0}
 body.guest #guestBar{display:block}
 .page{display:none}.page.on{display:block}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:14px}
+.cards>div{background:var(--card);padding:16px;border-radius:6px;border-top:4px solid var(--c,var(--ink))}.cards .lbl{font-size:14px;color:var(--mute)}.cards .big small{font-size:15px}
+.gate{background:var(--card);border-radius:6px;padding:16px 18px;font-size:15px;margin-bottom:14px}.prog{height:8px;background:var(--plane);border-radius:4px;overflow:hidden;margin:10px 0 4px}.prog i{display:block;height:100%;background:var(--ink)}
+.needs{color:var(--fat);font-size:13px;font-weight:700;margin-left:8px;white-space:nowrap;vertical-align:3px}.needs:empty{display:none}
+.conf{display:inline-block;font-size:12px;font-weight:700;padding:1px 8px;border-radius:3px;background:var(--plane);color:var(--ink);font-style:normal}.conf.hi{background:var(--acc);color:#111}
+.key i{display:inline-block;width:18px;height:3px;vertical-align:middle;margin-right:6px}
+:root{--carb:light-dark(#1f5fd1,#78a9ff)}
 body.nodata .nd,.ndm{display:none!important}body.nodata .ndm{display:block!important}
 .ndm{background:var(--card);border-radius:6px;padding:18px;font-size:15px;margin:0 0 8px}
 .next{display:flex;justify-content:flex-end;padding:20px 0 8px}
 .next button{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:700}
 nav{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:5}
-nav .wrap{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:0}
-nav a{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:62px;text-decoration:none;color:var(--mute);font-size:13px;font-weight:500;border-top:3px solid transparent}
+nav .wrap{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));padding:0}
+nav a{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:62px;text-decoration:none;color:var(--mute);font-size:12.5px;font-weight:500;border-top:3px solid transparent}
 nav a svg{width:22px;height:22px;margin-bottom:3px;fill:none;stroke:currentColor;stroke-width:1.8}
 nav a.on{color:var(--ink);border-top-color:var(--acc)}
 nav a:focus-visible{outline:3px solid var(--acc);outline-offset:-3px}
@@ -107,6 +114,35 @@ td button{min-height:36px;padding:4px 10px;font-size:14px;border-color:var(--lin
     </form>
     <div id="corrOut" class="corr" aria-live="polite"></div>
     <div id="msg" role="status"></div>
+  </div></section>
+  <section><div class="wrap">
+    <h2>Food and training</h2>
+    <p class="note" style="margin-top:-8px">The day's totals from MyFitnessPal, logged that evening, plus the cardio and weights calories it shows. Calories fill in from the macros if you leave them blank.</p>
+    <form id="g" autocomplete="off" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;align-items:end">
+      <label>Date<input type="date" id="gd" required></label>
+      <label>Protein (g)<input type="number" step="any" inputmode="decimal" id="g_p"></label>
+      <label>Carbs (g)<input type="number" step="any" inputmode="decimal" id="g_c"></label>
+      <label>Fat (g)<input type="number" step="any" inputmode="decimal" id="g_fat"></label>
+      <label>Calories<input type="number" step="any" inputmode="decimal" id="g_kcal" placeholder="from macros"></label>
+      <label>Sodium (mg)<input type="number" step="any" inputmode="decimal" id="g_na"></label>
+      <label>Water drunk (<span class="wu">oz</span>)<input type="number" step="any" inputmode="decimal" id="g_h2o"></label>
+      <label>Cardio calories<input type="number" step="any" inputmode="decimal" id="g_cx"></label>
+      <label>Weights calories<input type="number" step="any" inputmode="decimal" id="g_wx"></label>
+      <button class="save" type="submit">Save food and training</button>
+    </form>
+    <p class="note" id="gEdit" style="margin:6px 0 0"></p>
+    <div id="gmsg" role="status" style="min-height:1.4em;margin-top:6px;font-size:14px"></div>
+    <details style="margin-top:6px"><summary style="cursor:pointer;font-weight:500;min-height:44px;display:flex;align-items:center">Import from MyFitnessPal</summary>
+      <p class="note">MyFitnessPal Premium can export your diary as CSV files: a Nutrition summary (calories, macros, sodium by meal) and an Exercise summary (Strength entries count as weights, everything else as cardio). Pick either file, or paste its contents. Meals are added up per day; days you logged here by hand keep their other fields.</p>
+      <div class="row"><label class="filebtn">Choose CSV files<input type="file" id="mfpFile" accept=".csv,text/csv,text/plain" multiple hidden></label></div>
+      <textarea id="mfpBox" spellcheck="false" aria-label="Paste a MyFitnessPal CSV" placeholder="Or paste the CSV here"></textarea>
+      <div class="row" style="margin-top:10px"><button type="button" id="mfpBtn">Import pasted CSV</button></div>
+      <p id="mfpMsg" role="status" style="font-size:14px;font-weight:500"></p>
+    </details>
+    <h3 style="font-size:17px;margin:18px 0 8px">Recent food and training</h3>
+    <div style="margin:0 0 10px"><button id="fundo" type="button" hidden>Undo delete</button></div>
+    <table class="stack"><thead><tr><th>Date</th><th>Calories</th><th>P / C / F</th><th>Water</th><th>Cardio</th><th>Weights</th><th></th></tr></thead><tbody id="ftb"></tbody></table>
+    <p class="note" id="fempty">No food logged yet.</p>
   </div></section>
   <section class="nd"><div class="wrap">
     <h2>What you're made of</h2>
@@ -201,6 +237,12 @@ td button{min-height:36px;padding:4px 10px;font-size:14px;border-color:var(--lin
     <h2>What it takes, per week</h2>
     <div class="need" id="need"></div>
   </div></section>
+  <section class="nd" id="pathSec"><div class="wrap">
+    <h2>Burn and calories, now to target <span class="needs" id="nd_c4"></span></h2>
+    <div class="key"><span><i style="background:var(--calc)"></i>Measured burn, smoothed</span><span><i style="background:var(--carb)"></i>What you ate, 7-day avg (dashed)</span><span><i style="background:var(--calc);opacity:.6"></i>Projected burn (dashed)</span><span><i style="background:var(--ink)"></i>Calories to eat</span></div>
+    <svg class="chart" id="c4" height="300"></svg>
+    <div class="read" id="r4"></div>
+  </div></section>
   <section class="nd"><div class="wrap">
     <h2>Lean vs fat mass</h2>
     <div class="key"><span><i style="background:var(--lean)"></i>Lean mass (left axis)</span><span><i style="background:var(--fat)"></i>Fat mass (right axis)</span><span class="note">Dots: daily readings · solid: rolling average · dashed: planned path</span></div>
@@ -227,7 +269,8 @@ td button{min-height:36px;padding:4px 10px;font-size:14px;border-color:var(--lin
   <section style="border:0"><div class="wrap">
     <div class="fi">
       <label>How active are you?<select id="s_activity"><option value="1.2">Desk job, little exercise</option><option value="1.375">Light: 1–3 workouts/wk</option><option value="1.55">Moderate: 3–5 workouts/wk</option><option value="1.725">High: 6–7 workouts/wk</option><option value="1.9">Very high: physical job or 2-a-days</option></select></label>
-      <label class="sl"><span class="top">Protein <output id="o_protein"></output></span><input type="range" min="0.7" max="1.6" step="0.05" id="s_protein"><span class="ends"><span>0.7 g/lb</span><span>1.6 g/lb</span></span></label>
+      <div><div class="row" style="margin:0 0 6px"><span style="font-size:14px;color:var(--mute)">Protein from</span><div class="seg" id="protSeg"><button type="button" data-p="slider">My slider</button><button type="button" data-p="curve">My protein curve</button></div></div><p class="note" id="protNote" style="margin:0 0 10px"></p></div>
+      <label class="sl" id="protSl"><span class="top">Protein <output id="o_protein"></output></span><input type="range" min="0.7" max="1.6" step="0.05" id="s_protein"><span class="ends"><span>0.7 g/lb</span><span>1.6 g/lb</span></span></label>
       <label class="sl"><span class="top">Carb / fat preference <output id="o_carbFat"></output></span><input type="range" min="0" max="100" step="5" id="s_carbFat"><span class="ends"><span>More carbs</span><span>More fat</span></span></label>
     </div>
   </div></section>
@@ -242,7 +285,50 @@ td button{min-height:36px;padding:4px 10px;font-size:14px;border-color:var(--lin
   </div></section>
 </div>
 
-<!-- ============ PAGE 5: SETUP ============ -->
+<!-- ============ PAGE 5: LAB ============ -->
+<div class="page" id="p-lab">
+  <section style="border:0"><div class="wrap">
+    <div class="row"><button type="button" id="labDemo">Preview with sample data</button><span class="note" id="labDemoNote" hidden>Showing a made-up person, so you can see every chart. Your own data is untouched.</span></div>
+    <div class="gate" id="labGate"></div>
+    <div class="lab-on"><h2>Your metabolism <span class="needs" id="nd_b"></span></h2><p id="lbLead" style="font-size:17px;margin:0 0 16px;max-width:72ch"></p><div class="cards" id="lbCards"></div></div>
+  </div></section>
+  <section class="lab-on"><div class="wrap">
+    <h2>Measured burn over time <span class="needs" id="nd_k3"></span></h2>
+    <div class="key"><span><i style="background:var(--calc)"></i>Measured burn</span><span><i style="background:var(--carb)"></i>What you ate</span><span><i style="background:var(--ink)"></i>Model's fit (dashed)</span></div>
+    <svg class="chart" id="k3" height="280"></svg><p class="note" id="lbNote"></p>
+  </div></section>
+  <section class="lab-on"><div class="wrap">
+    <h2>Protein for new muscle <span class="needs" id="nd_p"></span></h2>
+    <p class="note" id="lpNone">Needs body fat readings and protein in at least three periods.</p>
+    <div id="lpBody"><div class="cards" id="lpCards"></div>
+      <div class="key" id="lpKey" style="margin-top:18px"></div><svg class="chart" id="k4" height="280"></svg>
+      <p class="note">Starts from published findings: about 0.85 g per lb of lean mass covers growth at maintenance or in a surplus (Morton 2018); in a deficit the need rises the leaner you get, toward 1.0–1.4 g/lb lean (Helms 2014). Your own lean-mass changes then scale that up or down. To pin your number down, spend a few weeks lower and a few higher; steady protein can't show where the benefit stops.</p></div>
+  </div></section>
+  <section class="lab-on"><div class="wrap">
+    <h2>What sets the cost of progress <span class="needs" id="nd_c"></span></h2>
+    <p class="note" id="lcNone">Needs body fat readings and protein in at least three periods.</p>
+    <div id="lcBody">
+      <p style="margin:0 0 12px;font-size:15px">At the same body fat and calories, how a change moves your lean mass each week:</p>
+      <div class="cards" id="lcCards"></div>
+      <div class="two" style="margin-top:22px">
+        <div><h3 style="font-size:17px;margin-bottom:6px">Lean lost per 1 fat lost, by deficit</h3><svg class="chart" id="k5" height="250"></svg></div>
+        <div><h3 style="font-size:17px;margin-bottom:6px">Fat gained per 1 lean gained, by surplus</h3><svg class="chart" id="k6" height="250"></svg></div>
+      </div>
+      <p class="note" id="lcText"></p></div>
+  </div></section>
+  <section id="labWater"><div class="wrap">
+    <h2>Water on the scale <span class="needs" id="nd_w"></span></h2>
+    <p class="big" id="lwBig" style="margin:0"></p><p id="lwText" style="margin:8px 0 14px;max-width:72ch"></p>
+    <div class="cards" id="lwCards"></div>
+    <svg class="chart" id="k7" height="230" style="margin-top:16px"></svg>
+    <p class="note">Each dot is one morning: how far the scale sat from its ±3-day average, against carbs over the previous three days compared with the days around them.</p>
+  </div></section>
+  <section class="lab-on"><div class="wrap">
+    <h2>Rates you can actually sustain <span class="needs" id="nd_r"></span></h2><p id="lrText" style="max-width:72ch;margin:0"></p>
+  </div></section>
+</div>
+
+<!-- ============ PAGE 6: SETUP ============ -->
 <style>
 .sets{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:0 40px}
 .sets>label:not(.sl){margin-bottom:20px}
@@ -268,6 +354,8 @@ textarea{width:100%;min-height:100px;font:13px/1.4 ui-monospace,monospace;paddin
   <section><div class="wrap">
     <h2>Scale correction</h2>
     <div class="row"><span>Correct scale readings</span><div class="seg" id="corrSeg"><button type="button" data-c="1">On</button><button type="button" data-c="0">Off</button></div></div>
+    <div class="row"><span>Take out water from carbs, sodium and water drunk</span><div class="seg" id="watSeg"><button type="button" data-w="1">On</button><button type="button" data-w="0">Off</button></div></div>
+    <p class="note" id="watNote" style="margin:-6px 0 12px"></p>
     <p id="corrSum" style="margin:0 0 8px;font-size:15px"></p>
     <p id="nextScan" style="margin:0 0 12px;font-size:15px;font-weight:500"></p>
     <table class="stack"><thead><tr><th>DEXA date</th><th>Weight</th><th>Scale body fat</th><th>DEXA body fat</th><th>Scale bone</th><th>DEXA bone</th><th></th></tr></thead><tbody id="calT"></tbody></table>
@@ -287,6 +375,8 @@ textarea{width:100%;min-height:100px;font:13px/1.4 ui-monospace,monospace;paddin
   </div></section>
   <section><div class="wrap">
     <h2>Limits</h2>
+    <div class="row"><span>Use</span><div class="seg" id="limSeg"><button type="button" data-l="slider">My sliders</button><button type="button" data-l="measured">Measured</button></div></div>
+    <p class="note" id="limNote" style="margin:-6px 0 14px"></p>
     <div class="sets">
       <label class="sl"><span class="top">Max lean gain per week <output id="o_maxLean"></output></span><input type="range" min="0" max="1.5" step="0.05" id="s_maxLean"></label>
       <label class="sl"><span class="top">Max fat loss per week <output id="o_maxFat"></output></span><input type="range" min="0" max="3" step="0.05" id="s_maxFat"></label>
@@ -294,7 +384,7 @@ textarea{width:100%;min-height:100px;font:13px/1.4 ui-monospace,monospace;paddin
   </div></section>
   <section><div class="wrap">
     <h2>Cost of progress</h2>
-    <div class="row"><span>Plan with</span><div class="seg" id="src"><button type="button" data-s="slider">My sliders</button><button type="button" data-s="curve">Measured curves</button></div></div>
+    <div class="row"><span>Plan with</span><div class="seg" id="src"><button type="button" data-s="slider">My sliders</button><button type="button" data-s="curve">Measured curves</button><button type="button" data-s="model">Driver model</button></div></div>
     <div class="sets">
       <label class="sl"><span class="top">Lean lost per 1 fat lost <output id="o_costFat"></output></span><input type="range" min="0" max="1" step="0.05" id="s_costFat"></label>
       <label class="sl"><span class="top">Fat gained per 1 lean gained <output id="o_costLean"></output></span><input type="range" min="0" max="3" step="0.05" id="s_costLean"></label>
@@ -317,7 +407,7 @@ textarea{width:100%;min-height:100px;font:13px/1.4 ui-monospace,monospace;paddin
   <section><div class="wrap">
     <h2>Backup</h2>
     <p id="bkStatus" style="font-size:16px;font-weight:500;margin:0 0 6px"></p>
-    <p class="note" style="margin:0 0 12px">Your log and DEXA scans live only inside this phone's browser. Save a backup file to iCloud Drive or Files once a week; it holds everything, and Restore brings it all back on any phone or browser.</p>
+    <p class="note" style="margin:0 0 12px">Your weigh-ins, food log and DEXA scans live only inside this phone's browser. Save a backup file to iCloud Drive or Files once a week; it holds everything, and Restore brings it all back on any phone or browser.</p>
     <div class="row"><button id="saveFile" type="button" class="save">Save backup file</button><label class="filebtn">Restore from file<input type="file" id="bkFile" accept=".json,application/json,text/plain" hidden></label></div>
     <p id="bmsg" class="note" style="min-height:1.4em" role="status"></p>
     <details><summary style="cursor:pointer;font-weight:500;min-height:44px;display:flex;align-items:center">Copy and paste instead</summary>
@@ -333,6 +423,7 @@ textarea{width:100%;min-height:100px;font:13px/1.4 ui-monospace,monospace;paddin
   <a href="#goals" data-p="goals"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r=".8"/></svg>Goals</a>
   <a href="#timeline" data-p="timeline"><svg viewBox="0 0 24 24"><path d="M3 18l6-6 4 4 8-8"/><path d="M16 8h5v5"/></svg>Timeline</a>
   <a href="#food" data-p="food"><svg viewBox="0 0 24 24"><path d="M7 3v8a3 3 0 0 0 3 3v7M7 3v5M10 3v5M17 3c-2 2-2 7 0 9v9"/></svg>Food</a>
+  <a href="#lab" data-p="lab"><svg viewBox="0 0 24 24"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3"/><path d="M7.5 15h9"/></svg>Lab</a>
   <a href="#setup" data-p="setup"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>Setup</a>
 </div></nav>
 
@@ -344,25 +435,25 @@ const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${Str
 const today=()=>{const t=new Date();return new Date(t.getFullYear(),t.getMonth(),t.getDate())};
 const nextJ4=()=>{const t=today();let y=t.getFullYear();if(t>new Date(y,6,4))y++;return `${y}-07-04`};
 /* defaults: 5'9", 200 lb at 5% body fat (Frank Zane's frame and stage condition) */
-const DEF={name:'Michael Thompson',height:175.26,target:nextJ4(),unit:'lb',goalW:200,goalBF:5,maxLean:0.5,maxFat:1.5,costSrc:'slider',costFat:0.25,costLean:1,activity:'1.55',protein:1.2,carbFat:35,smooth:7,lookback:14};
+const DEF={protSrc:'slider',limSrc:'slider',name:'Michael Thompson',height:175.26,target:nextJ4(),unit:'lb',goalW:200,goalBF:5,maxLean:0.5,maxFat:1.5,costSrc:'slider',costFat:0.25,costLean:1,activity:'1.55',protein:1.2,carbFat:35,smooth:7,lookback:14};
 const num=v=>v===''||v==null||isNaN(+v)?null:+v;
 const f1=v=>v==null||!isFinite(v)?'–':v.toFixed(1), sg=(v,d=2)=>v==null||!isFinite(v)?'–':(v>0?'+':v<0?'−':'')+Math.abs(v).toFixed(d);
 const rn=v=>Math.round(v).toLocaleString('en'),cl01=(v,a,b)=>Math.min(b,Math.max(a,v));
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 /* Hall (2008): metabolizable energy of body fat 9,440 kcal/kg, fat-free mass ~1,816 kcal/kg */
 const RHO_F=9440,RHO_L=1816;
-const PAGES={now:'What do you know about your body right now?',goals:'What are your body composition goals?',timeline:'What is your timeline?',food:'What should you be eating?',setup:'Fine-tuning'};
+const PAGES={now:'What do you know about your body right now?',goals:'What are your body composition goals?',timeline:'What is your timeline?',food:'What should you be eating?',lab:'What is your body actually doing?',setup:'Fine-tuning'};
 
 /* profiles: "me" is saved; "guest" lives in memory only */
 let S={entries:[],settings:{...DEF}},lastDel=null,who='me';
 /* DEXA calibration scans, stored in lb. 3/2/26: bathroom scale right before a DEXA, both fasted at ~7am. */
 const CAL0=[{d:'2026-03-02',w:209.6,sf:57.64,sb:7.6,df:34.1648,db:5.93}];
-S.v=2;S.calib=CAL0.map(c=>({...c}));S.corrOn=true;
+S.v=2;S.calib=CAL0.map(c=>({...c}));S.corrOn=true;S.days={};S.waterOn=true;
 try{const raw=localStorage.getItem(K);if(raw){const p=JSON.parse(raw);const s={...p.settings};for(const k of Object.keys(s))if(!(k in DEF))delete s[k];if(!('goalW' in s))s.goalBF=DEF.goalBF;if(!num(s.height))s.height=DEF.height;S.settings={...DEF,...s};
-  if(p.v===2){S.entries=p.entries||[];if(Array.isArray(p.calib))S.calib=p.calib;if(p.corrOn===false)S.corrOn=false;if(p.lastBackup)S.lastBackup=p.lastBackup}
+  if(p.v===2){S.entries=p.entries||[];if(p.days&&typeof p.days==='object')S.days=p.days;if(p.waterOn===false)S.waterOn=false;if(Array.isArray(p.calib))S.calib=p.calib;if(p.corrOn===false)S.corrOn=false;if(p.lastBackup)S.lastBackup=p.lastBackup}
   else if((p.entries||[]).length){/* older logs used uncorrected numbers: start fresh, keep a copy */localStorage.setItem(K+'.old',raw);localStorage.setItem(K,JSON.stringify(S))}}}catch(e){}
 const defsFor=u=>{const d={...DEF,unit:u};if(u==='kg')for(const k of['goalW','maxLean','maxFat'])d[k]=+(DEF[k]*KG).toFixed(2);return d};
-const G={entries:[],settings:{...defsFor(S.settings.unit),name:'Guest',height:''}};
+const G={entries:[],days:{},settings:{...defsFor(S.settings.unit),name:'Guest',height:''}};
 const hOv={me:null,guest:null};
 const A=()=>who==='me'?S:G;
 const save=()=>{if(who!=='me')return;try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
@@ -499,9 +590,320 @@ function renderCal(M,u,rawNow){const fx=u==='lb'?1:KG,v=x=>f1(x*fx);
   $('calT').innerHTML=(S.calib||[]).map((c,i)=>`<tr><td>${pd(c.d).toLocaleDateString('en',{month:'short',day:'numeric',year:'numeric'})}</td><td>${v(c.w)} ${u}</td><td>${f1(c.sf/c.w*100)}%</td><td><b>${f1(c.df/c.w*100)}%</b></td><td>${v(c.sb)} ${u}</td><td><b>${v(c.db)} ${u}</b></td><td><button type="button" data-cdel="${i}" aria-label="Remove scan ${c.d}">Remove</button></td></tr>`).join('');
 }
 
+/* =====================================================================================
+   ADD-ON: daily food and training → what your own data says about metabolism, protein,
+   the cost of progress, realistic rates and water on the scale.
+   Every estimate starts from published values and moves toward your data as it builds
+   (Bayesian regression), so early numbers are cautious and firm up over weeks.
+   ===================================================================================== */
+const RF=9440*KG,RL=1816*KG; /* kcal per lb: body fat ≈ 4,282, fat-free mass ≈ 824 (Hall 2008) */
+const avg=a=>{const v=a.filter(x=>x!=null&&isFinite(x));return v.length?v.reduce((p,q)=>p+q,0)/v.length:null};
+const f0=v=>v==null||!isFinite(v)?'–':Math.round(v).toLocaleString('en');
+const f2=v=>v==null||!isFinite(v)?'–':v.toFixed(2);
+const addDay=(s,n)=>{const d=pd(s);return iso(new Date(d.getFullYear(),d.getMonth(),d.getDate()+n))};
+function inv(M){const n=M.length,A=M.map((r,i)=>[...r,...Array.from({length:n},(_,j)=>i===j?1:0)]);
+  for(let c=0;c<n;c++){let p=c;for(let r=c+1;r<n;r++)if(Math.abs(A[r][c])>Math.abs(A[p][c]))p=r;[A[c],A[p]]=[A[p],A[c]];const d=A[c][c];if(Math.abs(d)<1e-12)return null;
+    for(let j=0;j<2*n;j++)A[c][j]/=d;for(let r=0;r<n;r++)if(r!==c){const f=A[r][c];if(f)for(let j=0;j<2*n;j++)A[r][j]-=f*A[c][j]}}
+  return A.map(r=>r.slice(n))}
+/* Bayesian linear regression. mu ± sd: where each coefficient starts. s0: noise of one observation. infl: overlap of periods. */
+function blr(X,y,mu,sd,s0,infl=1){const k=mu.length,n=y.length;let s=s0,b=mu.slice(),cov=mu.map((_,i)=>mu.map((_,j)=>i===j?sd[i]*sd[i]:0));
+  for(let it=0;it<4;it++){const w=1/(s*s*infl),A=Array.from({length:k},()=>new Array(k).fill(0)),v=new Array(k).fill(0);
+    X.forEach((x,r)=>{for(let i=0;i<k;i++){v[i]+=x[i]*y[r]*w;for(let j=0;j<k;j++)A[i][j]+=x[i]*x[j]*w}});
+    for(let i=0;i<k;i++){const p=1/(sd[i]*sd[i]);A[i][i]+=p;v[i]+=p*mu[i]}
+    const Ai=inv(A);if(!Ai)break;cov=Ai;b=Ai.map(r=>r.reduce((a,q,j)=>a+q*v[j],0));
+    const rss=X.reduce((a,x,r)=>a+(y[r]-x.reduce((q,xi,i)=>q+xi*b[i],0))**2,0);s=Math.sqrt((rss+3*s0*s0)/(n+3))}
+  return{b,se:cov.map((r,i)=>Math.sqrt(r[i])),cov,s,n}}
+const dot=(a,b)=>a.reduce((s,x,i)=>s+x*b[i],0),qf=(x,C)=>x.reduce((s,xi,i)=>s+xi*dot(C[i],x),0);
+/* log marginal likelihood of y under the regression's prior (used to weigh protein-requirement scenarios) */
+function logEv(X,y,mu,sd,s2){const n=y.length,C=Array.from({length:n},(_,i)=>Array.from({length:n},(_,j)=>(i===j?s2:0)+X[i].reduce((a,x,q)=>a+x*X[j][q]*sd[q]*sd[q],0)));
+  const L=Array.from({length:n},()=>new Array(n).fill(0));
+  for(let i=0;i<n;i++)for(let j=0;j<=i;j++){let s=C[i][j];for(let q=0;q<j;q++)s-=L[i][q]*L[j][q];if(i===j){if(s<=0)return-Infinity;L[i][i]=Math.sqrt(s)}else L[i][j]=s/L[j][j]}
+  const r=y.map((v,i)=>v-dot(X[i],mu)),z=new Array(n);for(let i=0;i<n;i++){let s=r[i];for(let q=0;q<i;q++)s-=L[i][q]*z[q];z[i]=s/L[i][i]}
+  return-.5*dot(z,z)-L.reduce((a,row,i)=>a+Math.log(row[i]),0)-n/2*Math.log(2*Math.PI)}
+const zConf=(b,se)=>{const z=Math.abs(b)/(se||1);return z>=2?['hi','Clear']:z>=1?['','Leaning']:['','Too early to tell']};
+
+/* calories: MyFitnessPal's total if given, else from macros (a drink ≈ 14 g alcohol ≈ 98 kcal) */
+const kcalOf=d=>{if(num(d.kcal)!=null)return +d.kcal;const p=num(d.p),c=num(d.c),f=num(d.fat);if(p==null&&c==null&&f==null)return null;return 4*(p||0)+4*(c||0)+9*(f||0)+98*(num(d.dr)||0)};
+/* thermic effect of food: protein ~25%, carbs ~7.5%, fat ~2.5%, alcohol ~15%; 10% when only calories are known */
+const tefOf=(d,k)=>{const p=num(d.p),c=num(d.c),f=num(d.fat);if(p==null||c==null||f==null)return k*.1;return .25*4*p+.075*4*c+.025*9*f+.15*98*(num(d.dr)||0)};
+/* Published protein need, g per lb of fat-free mass. About 0.85 g/lb FFM (≈1.6 g/kg body weight) covers muscle
+   growth at maintenance or in a surplus (Morton 2018); in a deficit the need climbs the leaner you get, toward
+   ~1.0–1.4 g/lb FFM (2.3–3.1 g/kg FFM, Helms 2014). eb = energy stored per day (negative = deficit). */
+const reqP=(bf,eb)=>.85+cl01(-eb/500,0,1)*(.15+.03*Math.max(0,20-bf));
+const sat=x=>1-Math.exp(-3*Math.max(0,x)); /* 95% of the protein benefit at the requirement */
+
+function lab(list,days,st,demo){
+  const u=st.unit,fx=u==='kg'?1/KG:1,keys=Object.keys(days||{}).filter(d=>kcalOf(days[d])!=null).sort(),O={ready:false,nFood:keys.length,fx};
+  if(!list.length)return O;
+  const first=keys.length&&keys[0]<list[0].d?keys[0]:list[0].d,last=keys.length&&keys.at(-1)>list.at(-1).d?keys.at(-1):list.at(-1).d;
+  const n=Math.round((pd(last)-pd(first))/DAY)+1,byD={};list.forEach(e=>byD[e.d]=e);
+  const R=[];for(let i=0;i<n;i++){const d=addDay(first,i),e=byD[d],y=(days||{})[d]||{},k=kcalOf(y);
+    R.push({d,i,w:e?e.w*fx:null,f:e&&e.f!=null?e.f*fx:null,kcal:k,tef:k!=null?tefOf(y,k):null,p:num(y.p),c:num(y.c),fat:num(y.fat),na:num(y.na),dr:num(y.dr),h2o:num(y.h2o),
+      ex:k!=null?(num(y.cx)||0)+(num(y.wx)||0)+(num(y.ex)||0):null,lift:/lift|both/.test(y.train||'')||(num(y.wx)||0)>0,sets:k!=null&&(y.wx!=null||y.cx!=null)?(num(y.wx)||0):null})}
+  O.R=R;
+
+  /* ---------- 7. water on the scale ---------- */
+  R.forEach((r,i)=>{const q=[[1,.5],[2,.3],[3,.2]].filter(([j])=>i-j>=0&&R[i-j].c!=null);r.c3=q.length>=2?q.reduce((a,[j,w])=>a+w*R[i-j].c,0)/q.reduce((a,[,w])=>a+w,0):null});
+  const dev=(k,i)=>{const v=R[i-1]?.[k];if(v==null)return 0;const s=R.slice(Math.max(0,i-4),i+3).map(q=>q[k]).filter(x=>x!=null);return s.length>=4?v-avg(s):0};
+  const WX=[],WY=[],WP=[];
+  for(let i=4;i<R.length-3;i++){const r=R[i];if(r.w==null||r.c3==null)continue;const nb=R.slice(i-3,i+4).filter(q=>q.w!=null);if(nb.length<5)continue;
+    const cs=R.slice(i-3,i+4).map(q=>q.c3).filter(x=>x!=null);if(cs.length<5)continue;
+    const x=[1,(r.c3-avg(cs))/100,dev('na',i)/1000,dev('h2o',i)/32];WX.push(x);WY.push(r.w-avg(nb.map(q=>q.w)));WP.push({x:x[1]*100,y:WY.at(-1),d:r.d})}
+  /* a ±3-day average shares about a sixth of each spike with its centre day, so raw slopes read ~1/(1−1/7) low */
+  /* starting values: ~0.7 lb per 100 g carbs (glycogen holds ~3 g water per g), ~0.3 lb per 1,000 mg sodium, none for water drunk */
+  const ADJ=7/6,MN={c:avg(R.map(r=>r.c)),na:avg(R.map(r=>r.na)),h2o:avg(R.map(r=>r.h2o))};
+  const w=blr(WX,WY,[0,.6,.25,0],[2,.6,.35,.5],.9),wb=w.b.map(v=>v*ADJ),K={c:cl01(wb[1],0,3),na:cl01(wb[2],0,1.5),h2o:cl01(wb[3],-1,1.5)};
+  O.water={b:wb,se:w.se.map(v=>v*ADJ),s:w.s,pts:WP,n:WY.length};
+  O.K=K;O.MN=MN;O.waterBy={};
+  R.forEach((r,i)=>{const p=R[i-1]||{};let v=0;
+    if(MN.c!=null)v+=K.c*((r.c3??MN.c)-MN.c)/100;if(MN.na!=null&&p.na!=null)v+=K.na*(p.na-MN.na)/1000;if(MN.h2o!=null&&p.h2o!=null)v+=K.h2o*(p.h2o-MN.h2o)/32;
+    r.wat=r.w!=null?v:0;r.wa=r.w!=null?r.w-v:null;if(r.w!=null&&Math.abs(v)>1e-6)O.waterBy[r.d]=v/fx});
+  O.waterFor=d=>{const g=k=>(days||{})[k]||{},c=[[1,.5],[2,.3],[3,.2]].map(([j,w])=>[num(g(addDay(d,-j)).c),w]).filter(([v])=>v!=null),y=g(addDay(d,-1));let v=0,any=false;
+    if(MN.c!=null&&c.length>=2){v+=K.c*(c.reduce((a,[x,w])=>a+x*w,0)/c.reduce((a,[,w])=>a+w,0)-MN.c)/100;any=true}
+    if(MN.na!=null&&num(y.na)!=null){v+=K.na*(y.na-MN.na)/1000;any=true}if(MN.h2o!=null&&num(y.h2o)!=null){v+=K.h2o*(y.h2o-MN.h2o)/32;any=true}
+    return any?v/fx:null};
+  if(!keys.length)return O;
+
+  /* energy per lb of weight change: fat share of your water-adjusted weight trend, shrunk toward 75% until the change is clear */
+  const fw=R.filter(r=>r.f!=null&&r.wa!=null);let pf=.75,pfFrom='assumed';
+  if(fw.length>=21){const sW=lsq(fw.map(r=>r.i),fw.map(r=>r.wa))?.[1],sF=lsq(fw.map(r=>r.i),fw.map(r=>r.f))?.[1],ch=sW*(fw.at(-1).i-fw[0].i);
+    if(sW&&sF!=null&&Math.abs(ch)>=1){const wt=ch*ch/(ch*ch+16);pf=cl01(wt*sF/sW+(1-wt)*.75,.25,1);pfFrom='measured'}}
+  const dens=RL+(RF-RL)*pf;O.pf=pf;O.pfFrom=pfFrom;O.dens=dens;
+
+  /* ---------- periods: W days, one ending every 7 days back from the latest day ---------- */
+  const W=Math.round(cl01(+st.lookback||14,10,28)),P=[];O.W=W;
+  const lastF=[...R].reverse().find(r=>r.f!=null),lastW=[...R].reverse().find(r=>r.wa!=null);
+  for(let e=R.length-1;e>=W-1;e-=7){const seg=R.slice(e-W+1,e+1),food=seg.filter(r=>r.kcal!=null),ws=seg.filter(r=>r.wa!=null);
+    if(food.length<W*.7||ws.length<W*.5)continue;
+    const sw=lsq(ws.map(r=>r.i),ws.map(r=>r.wa))[1],fs=seg.filter(r=>r.f!=null),sf=fs.length>=W*.5?lsq(fs.map(r=>r.i),fs.map(r=>r.f))?.[1]:null;
+    const seOf=(pts,k)=>{const q=lsq(pts.map(r=>r.i),pts.map(r=>r[k]));if(!q||pts.length<4)return null;const mx=avg(pts.map(r=>r.i)),sxx=pts.reduce((a,r)=>a+(r.i-mx)**2,0),rss=pts.reduce((a,r)=>a+(r[k]-q[0]-q[1]*r.i)**2,0);return Math.sqrt(rss/(pts.length-2)/sxx)*7};
+    const wSe=seOf(ws,'wa'),fSe=sf!=null?seOf(fs,'f'):null;
+    const intake=avg(food.map(r=>r.kcal)),dE=sw*dens,wm=avg(ws.map(r=>r.wa)),fm=avg(fs.map(r=>r.f))??lastF?.f??null;
+    P.push({start:seg[0].d,end:seg.at(-1).d,mid:+pd(seg[0].d)+(W-1)/2*DAY,intake,tef:avg(food.map(r=>r.tef)),ex:avg(food.map(r=>r.ex)),dE,burn:intake-dE,wm,fm,ffm:fm!=null?wm-fm:null,
+      bf:fm!=null?fm/wm*100:null,prot:avg(food.map(r=>r.p)),lift:seg.filter(r=>r.lift).length*7/W,sets:avg(food.map(r=>r.sets)),wWk:sw*7,fWk:sf!=null?sf*7:null,lWk:sf!=null?(sw-sf)*7:null,fSe,lSe:fSe!=null&&wSe!=null?Math.sqrt(fSe*fSe+wSe*wSe):null})}
+  P.reverse();O.P=P;
+  const rec=R.slice(-28).filter(r=>r.kcal!=null);
+  O.typ={ex:avg(rec.map(r=>r.ex))??0,tf:rec.length?avg(rec.map(r=>r.tef))/avg(rec.map(r=>r.kcal)):.1,intake:avg(rec.map(r=>r.kcal)),p:avg(rec.map(r=>r.p)),
+    lift:R.length>=7?R.slice(-28).filter(r=>r.lift).length*7/Math.min(28,R.length):3,sets:avg(rec.map(r=>r.sets))};
+  const wNow=avg(R.slice(-7).map(r=>r.wa))??lastW?.wa,fNow=avg(R.slice(-7).map(r=>r.f))??lastF?.f;O.now={w:wNow,f:fNow,ffm:wNow-fNow,bf:fNow/wNow*100};
+  O.nP=P.length;O.full=R.filter(r=>r.kcal!=null&&r.w!=null).length;
+
+  /* ---------- 1 + 2. burn model ----------
+     burn − food's own TEF = a + b·FFM(kg) + c·FM(kg) + k·(exercise kcal) + g·(intake − your average)/100
+     Priors: Katch-McArdle resting (370 + 21.6·FFM) × 1.3 for ordinary daily movement, ~3 kcal/kg for fat tissue,
+     70% of tracker exercise calories, and burn rising ~10 kcal per 100 kcal eaten (NEAT and adaptation). */
+  const Ib=avg(P.map(p=>p.intake))??O.typ.intake??2500,xB=(ffm,fm,ex,I)=>[1,ffm*KG,fm*KG,ex,(I-Ib)/100];
+  const X=P.map(p=>xB(p.ffm??O.now.ffm,p.fm??O.now.f,p.ex,p.intake)),m=blr(X,P.map(p=>p.burn-p.tef),[481,28.1,3,.7,10],[400,5,3,.3,15],350,W/7);
+  m.Ib=Ib;m.x=xB;O.m=m;O.perSd=m.s*Math.sqrt(W/7);
+  m.fit=P.map((p,i)=>dot(X[i],m.b)+p.tef);
+  const tf=O.typ.tf,bx=xB(O.now.ffm,O.now.f,O.typ.ex,Ib);O.maint=dot(bx,m.b)/(1-tf);O.maintSe=Math.sqrt(qf(bx,m.cov))/(1-tf);
+  O.formula=(370+21.6*O.now.ffm*KG);
+  /* daily intake that holds a planned storage rate (kcal/day) at a given composition; burn depends on intake through g */
+  O.solve=(ffm,fm,store,ex=O.typ.ex)=>{const b=m.b,B0=b[0]+b[1]*ffm*KG+b[2]*fm*KG+b[3]*ex-b[4]*Ib/100,I=(B0/(1-tf)+store)/(1-b[4]/100/(1-tf)),x=xB(ffm,fm,ex,I);
+    return{I,burn:I-store,se:Math.sqrt(qf(x,m.cov))/(1-tf)}};
+  /* smoothed measured burn: Gaussian kernel, bandwidth picked by leave-out cross-validation (overlapping neighbours left out too) */
+  const ks=(t,h,skip)=>{let sw=0,sy=0,s2=0;P.forEach((p,j)=>{if(skip!=null&&Math.abs(p.mid-P[skip].mid)<W*DAY)return;const w=Math.exp(-.5*((t-p.mid)/(h*DAY))**2);sw+=w;sy+=w*p.burn;s2+=w*w});return sw>1e-9?[sy/sw,Math.sqrt(s2)/sw]:[null,null]};
+  let h=180,best=Infinity;if(P.length)if(P.length>=5)for(const c of[10,14,21,28,42,60,90,180]){if(c<W*.6)continue;let e=0,k=0;P.forEach((p,j)=>{const v=ks(p.mid,c,j)[0];if(v!=null){e+=(p.burn-v)**2;k++}});if(k>=3&&e/k<best){best=e/k;h=c}}
+  O.smooth={h,pts:[]};if(P.length)for(let t=P[0].mid;t<=P.at(-1).mid+1;t+=2*DAY){const[v,r]=ks(t,h);if(v!=null)O.smooth.pts.push([t,v,r*O.perSd])}
+
+  /* ---------- 4 + 5. lean-mass driver model ----------
+     lean change (lb/wk) = a + b·(energy stored/500) + c·sat(protein ÷ (need × m)) + d·(weights kcal/day − usual)/100 + e·(lifting days − usual)
+     m scales the published protein need to you; it's weighed across a grid by how well each value explains your data. */
+  const PP=P.filter(p=>p.lWk!=null&&p.prot!=null&&p.ffm>0);
+  {const sM=avg(PP.map(p=>p.sets))??O.typ.sets,lM=avg(PP.map(p=>p.lift))??O.typ.lift??3,mu=[-.4,.2,.55,.05,.03],sd=[.5,.3,.4,.1,.1],s0=.8,infl=W/7;
+    const row=(eb,ppl,bf,sets,lift,mm)=>[1,eb/500,sat(ppl/(reqP(bf,eb)*mm)),sets!=null&&sM!=null?(sets-sM)/100:0,lift-lM],y=PP.map(p=>p.lWk);
+    const G=[];for(let mm=.6;mm<=1.601;mm+=.05){const X=PP.map(p=>row(p.dE,p.prot/p.ffm,p.bf,p.sets,p.lift,mm));G.push({mm,le:logEv(X,y,mu,sd,s0*s0*infl)-.5*(Math.log(mm)/.25)**2})}
+    const mx=Math.max(...G.map(g=>g.le));G.forEach(g=>g.w=Math.exp(g.le-mx));const tw=G.reduce((a,g)=>a+g.w,0);G.forEach(g=>g.w/=tw);
+    const mPost=G.reduce((a,g)=>a+g.w*g.mm,0),q=p=>{let c=0;for(const g of G){c+=g.w;if(c>=p)return g.mm}return G.at(-1).mm};
+    const L=blr(PP.map(p=>row(p.dE,p.prot/p.ffm,p.bf,p.sets,p.lift,mPost)),y,mu,sd,s0,infl);
+    const lean=(eb,ppl,bf,sets=sM,lift=lM)=>dot(row(eb,ppl,bf,sets,lift,mPost),L.b);
+    O.lean={...L,G,mPost,lo:q(.1),hi:q(.9),sM,lM,n:PP.length,pts:PP,lean,
+      need:(bf,eb,mm=mPost)=>reqP(bf,eb)*mm,
+      /* lean lost per lb of fat lost at a deficit D (kcal/day) */
+      costFat:(D,bf,ppl,lift=lM)=>{const eb=-D,l=lean(eb,ppl,bf,sM,lift),f=(eb*7-l*RL)/RF;return f<-1e-6?l/f:null},
+      /* fat gained per lb of lean gained at a surplus S */
+      costLean:(S,bf,ppl,lift=lM)=>{const l=lean(S,ppl,bf,sM,lift),f=(S*7-l*RL)/RF;return l>1e-6?f/l:null}}}
+
+  /* ---------- 6. rates you've actually sustained ---------- */
+  /* each period's rate is pulled toward your average by how noisy it was (empirical Bayes), then the 80th percentile of fat-loss and lean-gain periods is taken */
+  const shr=(k,ks)=>{const v=P.filter(p=>p[k]!=null&&p[ks]!=null);if(v.length<4)return[];const mu=avg(v.map(p=>p[k])),vo=avg(v.map(p=>(p[k]-mu)**2)),vn=avg(v.map(p=>p[ks]**2)),r=Math.max(0,vo-vn)/(vo||1);return v.map(p=>mu+(p[k]-mu)*r)};
+  const fl=shr('fWk','fSe').filter(x=>x<0).map(x=>-x).sort((a,b)=>a-b),lg=shr('lWk','lSe').filter(x=>x>0).sort((a,b)=>a-b);
+  const p80=a=>a[Math.min(a.length-1,Math.floor(a.length*.8))];
+  O.rates={fat:fl.length?p80(fl):null,nF:fl.length,lean:lg.length?p80(lg):null,nL:lg.length,
+    leanModel:O.lean?cl01(O.lean.lean(400,reqP(O.now.bf,400)*O.lean.mPost*1.2,O.now.bf,O.lean.sM,Math.max(O.lean.lM,4)),0,1.5):null};
+  O.ready=true;return O}
+
+/* ---------- a made-up person with known answers, for the Lab preview ---------- */
+function labSample(){let s=11;const rnd=()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296},nrm=()=>Math.sqrt(-2*Math.log(rnd()+1e-12))*Math.cos(2*Math.PI*rnd());
+  const days={},list=[],N=112,start=addDay(iso(today()),-(N-1)),cH=[];let F=42,L=163,prevNa=3200,prevH=90;
+  for(let i=0;i<N;i++){const d=addDay(start,i),blk=Math.floor(i/14),dow=i%7,lift=[0,1,3,4].includes(dow),pro=blk%2?200:130,k=3000+nrm()*170+(dow===5?400:0),cs=blk%3===1?.62:.42;
+    const rest=k-4*pro,c=rest*cs/4,fat=rest*(1-cs)/9,cx=380+nrm()*40,wx=lift?260+nrm()*50:0,ex=cx+wx,na=3200+nrm()*700,h2o=90+nrm()*25;
+    const ffmKg=(L)*KG,fmKg=F*KG,tef=.25*4*pro+.075*4*c+.025*9*fat,E=1.3*(370+21.6*ffmKg)+3*fmKg+.65*ex+.1*(k-2400)+tef,eb=k-E;
+    const bf=F/(F+L)*100,ppl=pro/L,dl=(-.35+.2*eb/500+.55*sat(ppl/reqP(bf,eb))+.03*((lift?4:3)-3))/7,df=(eb-dl*RL)/RF;L+=dl;F+=df;
+    const c3=cH.length<3?220:.5*cH.at(-1)+.3*cH.at(-2)+.2*cH.at(-3),wat=1.1*(c3-220)/100+.3*(prevNa-3200)/1000+.25*(prevH-90)/32,w=F+L+wat+nrm()*.5;
+    days[d]={kcal:Math.round(k),p:Math.round(pro),c:Math.round(c),fat:Math.round(fat),na:Math.round(na),h2o:Math.round(h2o),cx:Math.round(cx),wx:Math.round(wx)};
+    if(rnd()>.05){const fm=w*(F/(F+L)+nrm()*.009);list.push({d,w,f:fm,l:w-fm})}cH.push(c);prevNa=na;prevH=h2o}
+  return{list,days}}
+
+/* ---------- add-on: Lab page, charts, food log ---------- */
+let LAB={},LABDEMO=false,LABS=null;
+/* numeric x/y chart: lines, bands, dots, vertical marks; x can be dates */
+function lchart(svg,c){const W=svg.clientWidth;if(!W)return;const H=+svg.getAttribute('height'),m={t:24,r:14,b:42,l:50};svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
+  const L=c.lines||[],B=c.bands||[],D=c.dots||[];
+  const xs=[...D.map(p=>p.x),...L.flatMap(l=>l.pts.map(p=>p[0])),...B.flatMap(b=>b.pts.map(p=>p[0])),...(c.marks||[]).map(k=>k.x)].filter(isFinite);
+  let ys=[...L.flatMap(l=>l.pts.map(p=>p[1])),...B.flatMap(b=>b.pts.flatMap(p=>[p[1],p[2]])),...(c.y0!=null?[c.y0]:[])].filter(isFinite);
+  const dy=D.map(p=>p.y).filter(isFinite);
+  if(!xs.length||(!ys.length&&!dy.length)){svg.innerHTML=`<rect width="${W}" height="${H}" rx="6" fill="var(--card)"/><text x="${W/2}" y="${H/2}" text-anchor="middle" style="font-size:14px">${c.empty||'Not enough data yet'}</text>`;return}
+  if(!ys.length)ys=dy;let y0=Math.min(...ys),y1=Math.max(...ys);const sp=(y1-y0)||Math.abs(y1)||1;
+  /* dots stretch the scale by up to 60% more; anything beyond is pinned to the edge */
+  if(dy.length){y0=Math.min(y0,Math.max(Math.min(...dy),y0-.6*sp));y1=Math.max(y1,Math.min(Math.max(...dy),y1+.6*sp))}
+  const py=(y1-y0)*.08||1;y0-=py;y1+=py;let x0=c.x0??Math.min(...xs),x1=c.x1??Math.max(...xs);if(x1===x0){x0-=1;x1+=1}
+  const X=x=>m.l+(x-x0)/(x1-x0)*(W-m.l-m.r),Y=y=>m.t+(y1-cl01(y,y0,y1))/(y1-y0)*(H-m.t-m.b);let g='';
+  for(const t of niceTicks(y0,y1,4))g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(t)}" y2="${Y(t)}" stroke="var(--line)" ${t===0&&c.zero?'stroke-width="2"':''}/><text x="${m.l-6}" y="${Y(t)+4}" text-anchor="end">${(+t).toLocaleString('en')}</text>`;
+  if(c.time){const span=(x1-x0)/DAY,st=span>200?60:span>100?30:span>45?14:7;for(let t=Math.ceil(x0/(st*DAY))*st*DAY;t<=x1;t+=st*DAY)g+=`<text x="${X(t)}" y="${H-24}" text-anchor="middle">${new Date(t).toLocaleDateString('en',{month:'short',day:'numeric'})}</text>`}
+  else for(const t of niceTicks(x0,x1,Math.max(3,Math.floor(W/90))))g+=`<text x="${X(t)}" y="${H-24}" text-anchor="middle">${(+t).toLocaleString('en')}</text>`;
+  g+=`<text x="${(m.l+W-m.r)/2}" y="${H-4}" text-anchor="middle">${c.xl||''}</text>`;
+  for(const b of B)if(b.pts.length>1)g+=`<path d="${b.pts.map((p,i)=>(i?'L':'M')+X(p[0]).toFixed(1)+','+Y(p[2]).toFixed(1)).join('')}${[...b.pts].reverse().map(p=>'L'+X(p[0]).toFixed(1)+','+Y(p[1]).toFixed(1)).join('')}Z" fill="${b.color}" opacity=".15"/>`;
+  g+=D.map(p=>`<circle cx="${X(p.x)}" cy="${Y(p.y)}" r="${p.r||4.5}" fill="${p.color||c.color}" opacity="${p.op??.55}"/>`).join('');
+  for(const l of L)if(l.pts.length>1)g+=`<path d="${l.pts.map((p,i)=>(i?'L':'M')+X(p[0]).toFixed(1)+','+Y(p[1]).toFixed(1)).join('')}" fill="none" stroke="${l.color}" stroke-width="${l.wd||2.5}" ${l.dash?'stroke-dasharray="6 5"':''} stroke-linejoin="round"/>`;
+  const mk=c.marks||[];mk.forEach((k,i)=>{const x=X(k.x),near=mk.length===2&&Math.abs(X(mk[0].x)-X(mk[1].x))<70,an=!near?'middle':(X(k.x)<=X(mk[1-i].x)?'end':'start');
+    g+=`<line x1="${x}" x2="${x}" y1="${m.t}" y2="${H-m.b}" stroke="var(--ink)" stroke-dasharray="${k.solid?'':'4 4'}"/><text x="${an==='end'?x-3:an==='start'?x+3:x}" y="${m.t-8}" text-anchor="${an}" style="fill:var(--ink);font-weight:700">${k.label}</text>`});
+  svg.innerHTML=g}
+const lcard=(col,lbl,big,note,cf)=>`<div style="--c:${col}"><div class="lbl">${lbl}</div><div class="big">${big}</div>${note||cf?`<p class="note" style="margin:6px 0 0">${note||''}${cf?` <span class="conf ${cf[0]}">${cf[1]}</span>`:''}</p>`:''}</div>`;
+
+const needs=(id,n,what)=>{const e=$(id);if(e)e.textContent=n>0?`Needs ${n} more ${what} before ideal`:''};
+function renderLab(LB,ctx){
+  const lf=ctx.lbf,U=ctx.u,mu=v=>v/lf,gate=$('labGate'),W=LB.W||Math.round(cl01(+A().settings.lookback||14,10,28)),need=W+14;
+  $('labDemo').textContent=LABDEMO?'Back to my data':'Preview with sample data';$('labDemoNote').hidden=!LABDEMO;
+  const R=LB.R||[],full=R.filter(r=>r.kcal!=null&&r.w!=null).length;
+  document.querySelectorAll('.lab-on').forEach(x=>x.hidden=!LB.ready);$('labWater').hidden=!LB.ready;
+  const iB=W+14,iP=W+42,wn=LB.water?LB.water.n:0;
+  const zc=(b,se)=>full<iB?['','Starting value']:zConf(b,se),zw=(b,se)=>wn<7?['','Starting value']:zConf(b,se);
+  needs('nd_b',iB-full,'days');needs('nd_k3',iB-full,'days');needs('nd_p',iP-full,'days');needs('nd_c',iP-full,'days');needs('nd_r',iP-full,'days');needs('nd_w',21-wn,'mornings');
+  gate.hidden=full>=iP;
+  if(LB.ready)gate.innerHTML=`<b>Every chart draws from day one.</b> Early on they lean on typical values for someone your size and your logged exercise, then shift to your own numbers as days pile up. A red note on a title says how many more days until that one is mostly your data.<div class="prog"><i style="width:${Math.min(100,full/iP*100)}%"></i></div><span class="note">${full} days with both a weigh-in and food so far.</span>`;
+  else gate.innerHTML=`<b>Log a weigh-in and the day's food on the Now page and every chart here starts drawing.</b><div class="prog"><i style="width:${Math.min(100,full/need*100)}%"></i></div><span class="note">${full} of ${need} so far. Missing a few days is fine. Until then the Food page uses formulas, and water correction uses a typical value.</span>`;
+  /* ---- water ---- */
+  if(LB.water){const w=LB.water,K=LB.K,[c1,l1]=zw(w.b[1],w.se[1]);
+    $('lwBig').innerHTML=`${sg(mu(w.b[1]),1)} ${U} <small>per extra 100 g carbs</small> <span class="conf ${c1}">${l1}</span>`;
+    const cards=[];if(LB.MN.na!=null)cards.push(lcard('var(--fat)','Per extra 1,000 mg sodium',`${sg(mu(w.b[2]),1)} <small>${U}</small>`,'',zw(w.b[2],w.se[2])));
+    if(LB.MN.h2o!=null)cards.push(lcard('var(--calc)','Per extra 32 oz of water drunk',`${sg(mu(w.b[3]),1)} <small>${U}</small>`,w.b[3]<0?'More water, less held.':'',zw(w.b[3],w.se[3])));
+    else cards.push(lcard('var(--calc)','Water you drink','–','Log water intake on the Now page and its effect shows here.'));
+    $('lwCards').innerHTML=cards.join('');
+    $('lwText').textContent=`After a day or two of eating 100 g more carbs than usual, your scale reads about ${f1(Math.abs(mu(w.b[1])))} ${U} ${w.b[1]>=0?'higher':'lower'}. That's glycogen and the water it holds, and it fades a few days after carbs drop back. Your day-to-day scale noise after removing this: ±${f1(mu(w.s))} ${U}. With water correction on (Setup), every weight on the other pages has this taken out.`;
+    LCH.k7={lab:1,color:'var(--carb)',zero:1,xl:'Last 3 days\u2019 carbs vs the days around them (g)',dots:w.pts.map(q=>({x:q.x,y:mu(q.y),r:3.5,op:.45})),lines:[{color:'var(--carb)',pts:[[-150,mu(w.b[1]/(7/6))*-1.5],[150,mu(w.b[1]/(7/6))*1.5]]}]}}
+  if(!LB.ready){drawLab();return}
+  const m=LB.m,b=m.b,se=m.se,now=LB.now,ffmK=now.ffm*KG,fmK=now.f*KG,base=b[0]+b[1]*ffmK+b[2]*fmK;
+  /* ---- burn ---- */
+  const goalS=ctx.goal?LB.solve(ctx.goal.ffm,ctx.goal.f,0):null,nowS=LB.solve(now.ffm,now.f,0);
+  $('lbLead').innerHTML=`Eating to hold your weight right now takes about <b>${f0(LB.maint)} kcal a day</b> (likely ${f0(LB.maint-1.28*LB.maintSe)}–${f0(LB.maint+1.28*LB.maintSe)}).${goalS?` At your goal composition the same habits would hold at about <b>${f0(goalS.I)}</b>, ${sg(goalS.I-nowS.I,0).replace(/\.0+$/,'')} kcal from today. The Timeline page draws that path.`:''}`;
+  $('lbCards').innerHTML=[
+    lcard('var(--calc)','Base burn',`${f0(base)} <small>± ${f0(Math.sqrt(qf([1,ffmK,fmK,0,0],m.cov)))}</small>`,`Resting metabolism plus ordinary daily movement, before exercise and digestion. Formula for your lean mass: ${f0(LB.formula)} resting, ${f0(LB.formula*1.3)} with everyday movement.`),
+    lcard('var(--lean)','Exercise calories that count',`${Math.round(b[3]*100)}% <small>± ${Math.round(se[3]*100)}</small>`,b[3]<.85?`MyFitnessPal's cardio + weights calories overstate what you burn on top of resting. About ${Math.round(b[3]*100)}% of them are real.`:'MyFitnessPal\u2019s exercise calories hold up.',zc(b[3]-.7,se[3]).map((v,i)=>i?v.replace('Too early to tell','Still near the typical 70%'):v)),
+    lcard('var(--fat)','Burn follows what you eat',`${sg(b[4]*5,0)} <small>kcal per +500 eaten</small>`,`Eat more and you burn some of it off (fidgeting, warmth, training harder); eat less and burn drops the same way. This is metabolic adaptation, and the Timeline's calorie path includes it.`,zc(b[4],se[4])),
+    lcard('var(--ink)','Each lb of change holds',`${f0(LB.dens)} <small>kcal</small>`,LB.pfFrom==='measured'?`${Math.round(LB.pf*100)}% of your weight change has been fat, the rest lean.`:'Assumes 75% fat until your trend is clearer.')].join('');
+  if(!LB.P.length){const ds=R.map(r=>+pd(r.d));LCH.k3={lab:1,time:1,color:'var(--calc)',dots:R.filter(r=>r.kcal!=null).map(r=>({x:+pd(r.d),y:r.kcal,color:'var(--carb)',op:.8})),
+    bands:[{color:'var(--calc)',pts:ds.map(t=>[t,LB.maint-1.28*LB.maintSe,LB.maint+1.28*LB.maintSe])}],lines:[{color:'var(--calc)',pts:ds.map(t=>[t,LB.maint])}]}}
+  else LCH.k3={lab:1,time:1,color:'var(--calc)',xl:'',dots:LB.P.map(p=>({x:p.mid,y:p.burn,r:5,op:.8,color:'var(--calc)'})),bands:[{color:'var(--calc)',pts:LB.smooth.pts.map(([t,v,s])=>[t,v-1.28*s,v+1.28*s])}],
+    lines:[{color:'var(--calc)',pts:LB.smooth.pts.map(([t,v])=>[t,v])},{color:'var(--carb)',wd:2,pts:LB.P.map(p=>[p.mid,p.intake])},{color:'var(--ink)',wd:2,dash:1,pts:LB.P.map((p,i)=>[p.mid,m.fit[i]])}]};
+  $('lbNote').textContent=!LB.P.length?`Until your first ${W}-day period is complete, the line is the starting estimate of your burn (shaded: likely range) and blue dots are what you ate each day. Measured points start appearing after ${W} days.`:`Dots: measured burn for each ${W}-day period (one period alone is ±${f0(LB.perSd)} kcal). Solid line: those smoothed; the smoothing width (${LB.smooth.h} days) is chosen by testing which width best predicts periods it hasn't seen, so it follows real changes only once the data can support them. Shaded: likely range.`;
+  /* ---- protein ---- */
+  const LM=LB.lean;
+  if(LM){const ebP=ctx.eb,ppl=ctx.ppl,bfG=ctx.goal?ctx.goal.f/(ctx.goal.f+ctx.goal.ffm)*100:now.bf,needNow=LM.need(now.bf,ebP),needG=LM.need(bfG,ebP),pNow=(LB.typ.p||0)/now.ffm;
+    const gain=(LM.lean(ebP,pNow+10/now.ffm,now.bf)-LM.lean(ebP,pNow,now.bf))*4.35,wid=LM.hi-LM.lo,pc=full<iB?['','Starting value']:wid<.3?['hi','Clear']:wid<.5?['','Leaning']:['','Too early to tell'];
+    $('lpCards').innerHTML=[
+      lcard('var(--lean)','Protein you need now',`${f0(needNow*now.ffm)} <small>g / day</small>`,`${f2(needNow*lf)} g per ${U} of lean mass at ${f1(now.bf)}% body fat and your plan's ${ebP<0?f0(-ebP)+' kcal deficit':f0(ebP)+' kcal surplus'}.`),
+      lcard('var(--lean)','At your goal body fat',`${f0(needG*(ctx.goal?ctx.goal.ffm:now.ffm))} <small>g / day</small>`,`${f2(needG*lf)} g per ${U} lean at ${f1(bfG)}%. The leaner you are in a deficit, the more protein it takes to keep muscle.`),
+      lcard('var(--calc)','Your need vs published',`${Math.round(LM.mPost*100)}% <small>(${Math.round(LM.lo*100)}–${Math.round(LM.hi*100)}%)</small>`,'How your lean-mass changes compare with the published requirement. Narrows only if your protein varies across weeks.',pc),
+      lcard('var(--ink)','Next 10 g a day buys',`${sg(mu(gain),2)} <small>${U} lean / month</small>`,`At your recent ${f0(LB.typ.p)} g a day. Near zero means you're past the point where more protein helps.`)].join('');
+    const lo=Math.max(4,Math.min(now.bf,bfG)-3),hi=Math.min(40,Math.max(now.bf,bfG)+5),xs=Array.from({length:41},(_,i)=>lo+(hi-lo)*i/40),defE=ebP<0?ebP:-500;
+    LCH.k4={lab:1,color:'var(--lean)',xl:'Body fat %',y0:0,
+      bands:[{color:'var(--fat)',pts:xs.map(x=>[x,LM.need(x,defE,LM.lo)*lf,LM.need(x,defE,LM.hi)*lf])},{color:'var(--lean)',pts:xs.map(x=>[x,LM.need(x,300,LM.lo)*lf,LM.need(x,300,LM.hi)*lf])}],
+      lines:[{color:'var(--fat)',pts:xs.map(x=>[x,LM.need(x,defE)*lf])},{color:'var(--lean)',pts:xs.map(x=>[x,LM.need(x,300)*lf])}],
+      dots:LM.pts.map(p=>({x:p.bf,y:p.prot/p.ffm*lf,color:p.lWk>0?'var(--lean)':'var(--fat)',op:.7})),marks:[{x:now.bf,label:'Now',solid:1},...(ctx.goal?[{x:bfG,label:'Goal'}]:[])]};
+    $('lpKey').innerHTML=`<span><i style="background:var(--fat)"></i>Need in a ${f0(-defE)} kcal deficit</span><span><i style="background:var(--lean)"></i>Need at maintenance or in a surplus</span><span class="note">Dots: your periods (green gained lean, red lost it). y = g protein per ${U} lean mass</span>`;
+  }
+  $('lpNone').hidden=!!LM;$('lpBody').hidden=!LM;
+  /* ---- cost of progress ---- */
+  $('lcNone').hidden=!!LM;$('lcBody').hidden=!LM;
+  if(LM){const ppl=ctx.ppl,bfG=ctx.goal?ctx.goal.f/(ctx.goal.f+ctx.goal.ffm)*100:now.bf,Ds=Array.from({length:41},(_,i)=>25*i+25);
+    const cf=(D,bf)=>LM.costFat(D,bf,ppl),cl=(S,bf)=>LM.costLean(S,bf,ppl);
+    LCH.k5={lab:1,color:'var(--fat)',zero:1,xl:'Daily deficit (kcal)',lines:[{color:'var(--fat)',pts:Ds.map(D=>[D,cf(D,now.bf)]).filter(p=>p[1]!=null)},{color:'var(--fat)',dash:1,pts:Ds.map(D=>[D,cf(D,bfG)]).filter(p=>p[1]!=null)}],
+      dots:LB.P.filter(p=>p.fWk!=null&&p.fWk<-.1&&p.lWk!=null&&p.dE<0).map(p=>({x:-p.dE,y:cl01(p.lWk/p.fWk,-1,2)})),marks:ctx.eb<0?[{x:-ctx.eb,label:'Plan',solid:1}]:[]};
+    LCH.k6={lab:1,color:'var(--lean)',zero:1,xl:'Daily surplus (kcal)',lines:[{color:'var(--lean)',pts:Ds.map(S=>[S,cl(S,now.bf)]).filter(p=>p[1]!=null&&p[1]<6)},{color:'var(--lean)',dash:1,pts:Ds.map(S=>[S,cl(S,bfG)]).filter(p=>p[1]!=null&&p[1]<6)}],
+      dots:LB.P.filter(p=>p.lWk!=null&&p.lWk>.05&&p.fWk!=null&&p.dE>0).map(p=>({x:p.dE,y:cl01(p.fWk/p.lWk,-2,4)})),marks:ctx.eb>0?[{x:ctx.eb,label:'Plan',solid:1}]:[]};
+    let ceil=null;for(const D of Ds){const c=cf(D,now.bf);if(c!=null&&c<=.25)ceil=D}
+    const L=LM.b,ls=LM.se,eff=(v,i)=>lcard('var(--lean)','',`${sg(mu(v),2)} <small>${U} lean / wk</small>`,'',zc(L[i],ls[i])),pNow=(LB.typ.p||0)/now.ffm;
+    const dP=LM.lean(ctx.eb,pNow+20/now.ffm,now.bf)-LM.lean(ctx.eb,pNow,now.bf);
+    $('lcCards').innerHTML=[
+      eff(L[1]*.5,1).replace('<div class="lbl"></div>','<div class="lbl">250 kcal more a day (smaller deficit or bigger surplus)</div>'),
+      eff(dP,2).replace('<div class="lbl"></div>','<div class="lbl">20 g more protein a day</div>'),
+      LM.sM!=null?eff(L[3],3).replace('<div class="lbl"></div>','<div class="lbl">100 more weights calories a day</div>'):lcard('var(--lean)','100 more weights calories a day','–','Log weights calories on the Now page to measure this.'),
+      eff(L[4],4).replace('<div class="lbl"></div>','<div class="lbl">One more lifting day a week</div>'),
+      lcard('var(--fat)','Biggest deficit at ≤ 0.25 lean per fat',ceil?`${f0(ceil)} <small>kcal / day</small>`:'–',ceil?`About ${f1(mu(ceil*7/(RF*.85)))} ${U} of fat a week at ${f1(now.bf)}% body fat and your planned protein. It shrinks as you get leaner.`:'Every deficit costs more than that at your current protein; more protein or lifting moves it.')].join('');
+    $('lcText').textContent=`Solid lines: at your body fat now (${f1(now.bf)}%); dashed: at your goal (${f1(bfG)}%). Both use your plan's protein. Dots are your own periods: each one alone is noisy, the lines pool all of them. Setup → Cost of progress → "Driver model" feeds these into your plan.`}
+  /* ---- rates ---- */
+  const r=LB.rates,sl=A().settings;
+  $('lrText').innerHTML=`Fat loss: <b>${r.fat!=null?f2(mu(r.fat))+' '+U+'/wk':'–'}</b> is the fastest you've sustained (80th percentile of ${r.nF} fat-loss periods, after taking out scale noise). Muscle: the driver model puts your ceiling at <b>${r.leanModel!=null?f2(mu(r.leanModel))+' '+U+'/wk':'–'}</b> in a 400 kcal surplus with enough protein${r.lean!=null?`, and the best you've logged is ${f2(mu(r.lean))}`:''}. Your sliders: ${sl.maxFat} and ${sl.maxLean} ${sl.unit}/wk. Setup → Limits → "Measured" uses these.`;
+  drawLab()}
+const LCH={};function drawLab(){for(const id in LCH){const s=$(id);if(s&&LCH[id])lchart(s,LCH[id])}}
+
+/* ---------- food & training log ---------- */
+const GF={kcal:'g_kcal',p:'g_p',c:'g_c',fat:'g_fat',na:'g_na',h2o:'g_h2o',cx:'g_cx',wx:'g_wx'};
+const ozF=()=>A().settings.unit==='kg'?1/29.5735:1; /* water is stored in fl oz */
+function fillG(d){const v=(A().days||{})[d]||{};for(const k in GF){let x=v[k]??'';if(k==='h2o'&&x!=='')x=Math.round(x/ozF());$(GF[k]).value=x}gCalc();$('gEdit').textContent=(A().days||{})[d]?'Editing a saved day':''}
+function gCalc(){const d={};for(const k of['p','c','fat'])d[k]=$(GF[k]).value;const k=kcalOf({...d,kcal:''});$('g_kcal').placeholder=k!=null?`${Math.round(k)} from macros`:'from macros'}
+['g_p','g_c','g_fat'].forEach(id=>$(id).addEventListener('input',gCalc));
+$('gd').value=iso(today());$('gd').addEventListener('change',()=>fillG($('gd').value));
+$('g').addEventListener('submit',ev=>{ev.preventDefault();const d=$('gd').value;if(!d)return;const o={};
+  for(const k in GF){const raw=$(GF[k]).value;if(raw==='')continue;o[k]=k==='train'?raw:+raw;if(k==='h2o')o[k]=+(+raw*ozF()).toFixed(1)}
+  if(!Object.keys(o).length){$('gmsg').textContent='Nothing to save yet.';return}
+  const D_=A();D_.days=D_.days||{};const was=!!D_.days[d];D_.days[d]=o;save();render();derive();
+  $('gmsg').textContent=who==='guest'?'Used for this spot check. Not saved.':`${was?'Updated':'Saved'} ${pd(d).toLocaleDateString('en',{month:'short',day:'numeric'})}.${kcalOf(o)==null?' No calories or macros yet for this day.':''}`;$('gEdit').textContent='Editing a saved day'});
+let lastFDel=null;
+$('ftb').addEventListener('click',e=>{const ed=e.target.dataset.fedit,dl=e.target.dataset.fdel,D_=A();if(ed){$('gd').value=ed;fillG(ed);$('g').scrollIntoView({behavior:'smooth'})}
+  if(dl){lastFDel=[dl,D_.days[dl]];delete D_.days[dl];save();render();$('fundo').hidden=false}});
+$('fundo').addEventListener('click',()=>{if(lastFDel){A().days[lastFDel[0]]=lastFDel[1];lastFDel=null;save();render()}$('fundo').hidden=true});
+function renderDays(){const D_=A(),u=D_.settings.unit,ks=Object.keys(D_.days||{}).sort().reverse().slice(0,14),oz=ozF();
+  $('fempty').hidden=!!ks.length;
+  $('ftb').innerHTML=ks.map(d=>{const v=D_.days[d],k=kcalOf(v);return`<tr><td>${pd(d).toLocaleDateString('en',{month:'short',day:'numeric'})}</td><td>${f0(k)}</td><td>${v.p!=null||v.c!=null?`${f0(v.p)} / ${f0(v.c)} / ${f0(v.fat)}`:'–'}</td><td>${v.h2o!=null?f0(v.h2o/oz)+(u==='kg'?' ml':' oz'):'–'}</td><td>${v.cx!=null?f0(v.cx):'–'}</td><td>${v.wx!=null?f0(v.wx):v.ex?f0(v.ex)+' total':'–'}</td><td><button type="button" data-fedit="${d}">Edit</button> <button type="button" data-fdel="${d}" aria-label="Delete food for ${d}">Delete</button></td></tr>`}).join('');
+  document.querySelectorAll('.wu').forEach(e=>e.textContent=u==='kg'?'ml':'oz')}
+
+/* ---------- MyFitnessPal CSV import (Nutrition or Exercise export) ---------- */
+function parseCSV(t){const rows=[];let row=[],f='',q=false;for(let i=0;i<t.length;i++){const ch=t[i];
+  if(q){if(ch==='"'){if(t[i+1]==='"'){f+='"';i++}else q=false}else f+=ch}
+  else if(ch==='"')q=true;else if(ch===','){row.push(f);f=''}else if(ch==='\n'||ch==='\r'){if(ch==='\r'&&t[i+1]==='\n')i++;row.push(f);rows.push(row);row=[];f=''}else f+=ch}
+  if(f!==''||row.length){row.push(f);rows.push(row)}return rows.filter(r=>r.some(x=>x.trim()!==''))}
+function mfpDate(s){s=(s||'').trim();let m=s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);if(m)return`${m[1]}-${m[2].padStart(2,'0')}-${m[3].padStart(2,'0')}`;
+  m=s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})/);if(m)return`${m[3].length===2?'20'+m[3]:m[3]}-${m[1].padStart(2,'0')}-${m[2].padStart(2,'0')}`;const d=new Date(s);return isNaN(d)?null:iso(d)}
+function importMFP(text){const rows=parseCSV(text);if(rows.length<2)throw 0;const H=rows[0].map(h=>h.trim().toLowerCase()),col=re=>H.findIndex(h=>re.test(h));
+  const iD=col(/^date/),iEx=col(/exercise calories/),iK=H.findIndex(h=>/calories/.test(h)&&!/exercise|burn/.test(h)),iP=col(/^protein/),iC=col(/^carbohydrates|^carbs/),iF=col(/^fat/),iNa=col(/^sodium/),iT=col(/^type/);
+  if(iD<0||(iEx<0&&iK<0&&iP<0))throw 0;const kind=iEx>=0&&iK<0?'ex':'food',agg={};
+  for(const r of rows.slice(1)){const d=mfpDate(r[iD]);if(!d)continue;const a=agg[d]||(agg[d]={}),add=(k,i)=>{if(i<0)return;const v=num(String(r[i]??'').replace(/,/g,''));if(v!=null)a[k]=(a[k]||0)+v};
+    if(kind==='ex'){const t=String(r[iT]??'').toLowerCase();add(/strength|weight/.test(t)?'wx':'cx',iEx)}
+    else{add('kcal',iK);add('p',iP);add('c',iC);add('fat',iF);add('na',iNa)}}
+  const D_=A();D_.days=D_.days||{};let n=0;
+  for(const[d,a]of Object.entries(agg)){const v={...(D_.days[d]||{})};
+    if(kind==='ex'){v.cx=Math.round(a.cx||0);v.wx=Math.round(a.wx||0);delete v.ex;delete v.train;delete v.sets}
+    else for(const k of['kcal','p','c','fat','na'])if(a[k]!=null)v[k]=Math.round(a[k]);D_.days[d]=v;n++}
+  save();render();return{kind,n}}
+const doMFP=t=>{try{const r=importMFP(t);$('mfpMsg').textContent=`Imported ${r.kind==='ex'?'exercise calories':'calories and macros'} for ${r.n} day${r.n===1?'':'s'}. Anything else you'd logged for those days was kept.`}
+  catch(e){$('mfpMsg').textContent='Couldn\u2019t read that. It needs a header row with Date plus Calories/Protein/Carbohydrates/Fat (Nutrition export) or Exercise Calories (Exercise export).'}};
+$('mfpBtn').addEventListener('click',()=>doMFP($('mfpBox').value));
+$('mfpFile').addEventListener('change',async e=>{for(const f of e.target.files||[])doMFP(await f.text());e.target.value=''});
+$('labDemo').addEventListener('click',()=>{LABDEMO=!LABDEMO;render()});
+
 let CH=[];
 function render(){
   const D_=A(),st=D_.settings,u=st.unit,empty=!D_.entries.length,list=correctList([...D_.entries].sort((a,b)=>a.d<b.d?-1:1)),M=corrModel();
+  const LB=lab(list,D_.days||{},st);LAB=LB;const watOn=S.waterOn!==false;
+  /* 7. take the water implied by recent carbs, sodium, water drunk and drinks out of weight (and so out of lean) */
+  if(watOn)for(const e of list){const v=LB.waterBy[e.d];if(v){e.wat=v;e.w-=v;e.l-=v;e.ls-=v}}
+  renderDays();
+  document.querySelectorAll('#watSeg button').forEach(b=>b.classList.toggle('on',(b.dataset.w==='1')===watOn));
+  $('watNote').textContent=LB.water?`Measured from ${LB.water.n} mornings: ${sg(LB.water.b[1]/LB.fx,1)} ${u} per extra 100 g carbs over the last three days. Weights, lean mass and every trend use the corrected numbers; the log shows what the scale said.`:`Uses a typical ${u==='kg'?'0.36 kg':'0.8 lb'} per extra 100 g carbs until you have 14 mornings with the day before's food logged.`;
+  document.querySelectorAll('#protSeg button').forEach(b=>b.classList.toggle('on',b.dataset.p===st.protSrc));
+  document.querySelectorAll('#limSeg button').forEach(b=>b.classList.toggle('on',b.dataset.l===st.limSrc));
   renderBk();
   renderCal(M,u,list.length?smooth(list,e=>e.rawBF,Math.max(1,+st.smooth||7)).at(-1):null);
   document.body.classList.toggle('kg',u==='kg');document.body.classList.toggle('guest',who==='guest');document.body.classList.toggle('nodata',empty);
@@ -517,6 +919,7 @@ function render(){
     document.querySelectorAll('#src button').forEach(b=>b.classList.toggle('on',b.dataset.s===st.costSrc));
     $('s_costFat').disabled=$('s_costLean').disabled=false;
     $('empty').hidden=false;$('tb').innerHTML='';CH.forEach(c=>{c._cfg=null;c.innerHTML=''});
+    if(LABDEMO){const sm=LABS||(LABS=labSample()),Ld=lab(sm.list,sm.days,{unit:'lb',lookback:14});renderLab(Ld,{u:'lb',lbf:1,eb:-400,ppl:1,goal:Ld.ready?{ffm:Ld.now.ffm,f:Ld.now.f-12}:null})}else renderLab(LB,{u,lbf:u==='lb'?1:1/KG,eb:0,ppl:1,goal:null});
     const setH=num(st.height);$('hTag').style.display=hOv[who]==null&&setH?'':'none';
     if(setH){const[ft,i]=ftin(setH);$('n_ft').placeholder=ft+' ft';$('n_in').placeholder=i+' in';$('n_cm').placeholder=Math.round(setH)+' cm'}else{$('n_ft').placeholder='ft';$('n_in').placeholder='in';$('n_cm').placeholder='cm'}
     return}
@@ -536,18 +939,32 @@ function render(){
   const gBF0=cl01(+st.goalBF||12,3,40),cv=curves(list,sf,sl,look,hm,u),useC=st.costSrc==='curve';
   const D0=Math.max(0,(num(st.goalW)||cur.w)*(1-gBF0/100)-cur.l);
   const cfC=cv.fitF?cl01(cv.fitF((cur.bf+gBF0)/2),0,1):null,clC=cv.fitL?cl01(cv.fitL(cv.xL(cur.l+D0/2)),0,3):null;
-  const cf=useC&&cfC!=null?cfC:Math.max(0,+st.costFat||0),cl=useC&&clC!=null?clC:Math.max(0,+st.costLean||0);
-  const p=plan(cur.l,cur.f,st,wks,cf,cl,cur.w),gBF=p.b*100,mF=+st.maxFat,mL=+st.maxLean;
+  let cf=useC&&cfC!=null?cfC:Math.max(0,+st.costFat||0),cl=useC&&clC!=null?clC:Math.max(0,+st.costLean||0);
+  const LM=LB.lean,useM=st.costSrc==='model'&&!!LM,lbf=u==='lb'?1:1/KG;
+  /* 6. limits: measured rates, each pulled toward your slider until there are enough periods to trust them */
+  const limM=st.limSrc==='measured'&&LB.ready,stE={...st},rt=LB.rates||{};
+  const mfM=rt.fat!=null?(rt.nF/(rt.nF+4))*rt.fat+(4/(rt.nF+4))*(+st.maxFat*lbf):null,mlM=rt.leanModel??(rt.lean!=null?(rt.nL/(rt.nL+4))*rt.lean+(4/(rt.nL+4))*(+st.maxLean*lbf):null);
+  if(limM){if(mfM!=null)stE.maxFat=+(mfM/lbf).toFixed(2);if(mlM!=null)stE.maxLean=+(mlM/lbf).toFixed(2)}
+  $('limNote').textContent=LB.ready?`Measured: fat loss up to ${mfM!=null?(mfM/lbf).toFixed(2):'–'} ${u}/wk, lean gain up to ${mlM!=null?(mlM/lbf).toFixed(2):'–'} ${u}/wk (Lab page has the details).`:'Measured limits need about four weeks of food logs; until then your sliders are used.';
+  $('s_maxLean').disabled=$('s_maxFat').disabled=limM;if(limM){$('s_maxLean').value=stE.maxLean;$('s_maxFat').value=stE.maxFat}
+  let p=plan(cur.l,cur.f,stE,wks,cf,cl,cur.w);
+  /* 5. driver model: cost of the plan's own deficit or surplus at its body fat and protein, then plan again */
+  const ebOf=q=>((q.F-cur.f)*lbf*RF+(q.L-cur.l)*lbf*RL)/days,pplSl=(+st.protein)*cur.w/cur.l,protCurve=st.protSrc==='curve'&&!!LM;
+  let ebP=ebOf(p),bfMid=(cur.bf+p.b*100)/2,pplPlan=protCurve?LM.need(bfMid,ebP):pplSl;
+  if(useM){const cfm=ebP<0?LM.costFat(-ebP,bfMid,pplPlan):null,clm=LM.costLean(Math.max(150,ebP),bfMid,pplPlan);
+    if(cfm!=null)cf=cl01(cfm,0,1);if(clm!=null)cl=cl01(clm,0,3);p=plan(cur.l,cur.f,stE,wks,cf,cl,cur.w);ebP=ebOf(p);bfMid=(cur.bf+p.b*100)/2;pplPlan=protCurve?LM.need(bfMid,ebP):pplSl}
+  const protG=protCurve?LM.need(cur.bf,ebP)*cur.l*lbf:(+st.protein)*cur.w*lbf;
+  const gBF=p.b*100,mF=+stE.maxFat,mL=+stE.maxLean;
   const dateTxt=tgt.toLocaleDateString('en',{month:'short',day:'numeric'});
 
   /* slider readouts */
   const gpl=+st.protein;
-  const out={goalBF:`${(+st.goalBF).toFixed(1)}%`,maxLean:`${(+st.maxLean).toFixed(2)} ${u}`,maxFat:`${(+st.maxFat).toFixed(2)} ${u}`,costFat:`${cf.toFixed(2)} ${u} lean`,costLean:`${cl.toFixed(2)} ${u} fat`,smooth:`${st.smooth} days`,lookback:`${st.lookback} days`,protein:u==='lb'?`${gpl.toFixed(2)} g/lb`:`${(gpl/KG).toFixed(2)} g/kg`};
+  const out={goalBF:`${(+st.goalBF).toFixed(1)}%`,maxLean:`${(+stE.maxLean).toFixed(2)} ${u}`,maxFat:`${(+stE.maxFat).toFixed(2)} ${u}`,costFat:`${cf.toFixed(2)} ${u} lean`,costLean:`${cl.toFixed(2)} ${u} fat`,smooth:`${st.smooth} days`,lookback:`${st.lookback} days`,protein:u==='lb'?`${gpl.toFixed(2)} g/lb`:`${(gpl/KG).toFixed(2)} g/kg`};
   for(const k in out)$('o_'+k).textContent=out[k];
   document.querySelectorAll('#units button').forEach(b=>b.classList.toggle('on',b.dataset.u===u));
   document.querySelectorAll('#src button').forEach(b=>b.classList.toggle('on',b.dataset.s===st.costSrc));
-  $('s_costFat').disabled=useC&&cfC!=null;$('s_costLean').disabled=useC&&clC!=null;
-  if(useC){$('s_costFat').value=cf;$('s_costLean').value=cl}
+  $('s_costFat').disabled=(useC&&cfC!=null)||useM;$('s_costLean').disabled=(useC&&clC!=null)||useM;
+  if(useC||useM){$('s_costFat').value=cf;$('s_costLean').value=cl}
 
   /* ---- page 1: now ---- */
   const lastE=list.at(-1);
@@ -555,7 +972,7 @@ function render(){
   $('leg1').innerHTML=legend(bone!=null);
   const rows=[...list].reverse();
   $('empty').hidden=!!rows.length;
-  $('tb').innerHTML=rows.map(e=>`<tr><td>${pd(e.d).toLocaleDateString('en',{month:'short',day:'numeric',year:'numeric'})}</td><td>${f1(e.w)}</td><td><b>${f1(bfOf(e))}%</b></td><td>${f1(e.f)}</td><td>${f1(e.ls)}</td><td>${e.s==null&&e.b!=null?'<span class="note">'+f1(e.b)+'</span>':f1(e.b)}</td><td class="note">${f1(e.rawBF)}%</td><td><button type="button" data-del="${e.d}" aria-label="Delete ${e.d}">Delete</button></td></tr>`).join('');
+  $('tb').innerHTML=rows.map(e=>`<tr><td>${pd(e.d).toLocaleDateString('en',{month:'short',day:'numeric',year:'numeric'})}</td><td>${f1(e.w)}${e.wat&&Math.abs(e.wat)>=.05?`<br><span class="note">scale ${f1(e.raw.w)}</span>`:''}</td><td><b>${f1(bfOf(e))}%</b></td><td>${f1(e.f)}</td><td>${f1(e.ls)}</td><td>${e.s==null&&e.b!=null?'<span class="note">'+f1(e.b)+'</span>':f1(e.b)}</td><td class="note">${f1(e.rawBF)}%</td><td><button type="button" data-del="${e.d}" aria-label="Delete ${e.d}">Delete</button></td></tr>`).join('');
 
   /* ---- page 2: goals ---- */
   const mx=Math.max(cur.w,p.W);
@@ -597,6 +1014,18 @@ function render(){
     {axis:'R',color:'var(--fat)',dots:1,pts:P(0,e=>e.f)},{axis:'R',color:'var(--fat)',pts:P(sf)},{axis:'R',color:'var(--fat)',dash:1,goal:1,pts:path(cur.f,p.F)}]};
   $('c2')._cfg={x0,x1,lines:[{axis:'L',color:'var(--wt)',dots:1,pts:P(0,e=>e.w)},{axis:'L',color:'var(--wt)',pts:P(sw)},{axis:'L',color:'var(--wt)',dash:1,goal:1,pts:path(cur.w,p.W)}]};
   $('c3')._cfg={x0,x1,sfx:'%',lines:[...(M.on?[{axis:'L',color:'var(--bf)',band:1,pts:list.map((e,i)=>[+pd(e.d),sb[i]-sse[i],sb[i]+sse[i]])}]:[]),{axis:'L',color:'var(--bf)',dots:1,pts:P(0,bfOf)},{axis:'L',color:'var(--bf)',pts:P(sb)},{axis:'L',color:'var(--bf)',dash:1,goal:1,pts:path(cur.bf,endBF)}]};
+  /* 2. burn and calories along the planned path, past smoothed by cross-validated bandwidth, future from the burn model */
+  {const eDayT=((p.F-cur.f)*kgf*RHO_F+(p.L-cur.l)*kgf*RHO_L)/days;
+   needs('nd_c4',LB.ready?Math.round(cl01(+st.lookback||14,10,28))+14-LB.full:0,'days');
+   if(LB.ready){const sm=LB.smooth.pts,R7=LB.R.map((r,i)=>[+pd(r.d),avg(LB.R.slice(Math.max(0,i-6),i+1).map(q=>q.kcal))]).filter(q=>q[1]!=null),fut=[],n=days,st_=Math.max(1,Math.round(n/60));
+     for(let k=0;;k=Math.min(n,k+st_)){const fr=k/n,q=LB.solve((cur.l+(p.L-cur.l)*fr)*lbf,(cur.f+(p.F-cur.f)*fr)*lbf,eDayT);fut.push([+last+k*DAY,q.burn,q.I,q.se]);if(k>=n)break}
+     const x0b=LB.P.length?Math.min(x0,LB.P[0].mid):x0;
+     $('c4')._cfg={x0:x0b,x1,lines:[{axis:'L',color:'var(--calc)',band:1,pts:sm.map(([t,v,s])=>[t,v-1.28*s,v+1.28*s])},{axis:'L',color:'var(--calc)',pts:sm.map(([t,v])=>[t,v])},
+       {axis:'L',color:'var(--carb)',dash:1,pts:R7},{axis:'L',color:'var(--calc)',dots:1,pts:LB.P.map(q=>[q.mid,q.burn])},
+       {axis:'L',color:'var(--calc)',band:1,pts:fut.map(f=>[f[0],f[1]-1.28*f[3],f[1]+1.28*f[3]])},{axis:'L',color:'var(--calc)',dash:1,pts:fut.map(f=>[f[0],f[1]])},{axis:'L',color:'var(--ink)',goal:1,pts:fut.map(f=>[f[0],f[2]])}]};
+     const a=fut[0],z=fut.at(-1),b=LB.m.b,massPart=((p.L-cur.l)*lbf*KG*b[1]+(p.F-cur.f)*lbf*KG*b[2])/(1-LB.typ.tf);
+     $('r4').innerHTML=`Today: eat about <b>${rn(a[2])}</b> (you burn ~${rn(a[1])}). By ${dateTxt}: <b>${rn(z[2])}</b> (burn ~${rn(z[1])}). Burn changes ${sg(z[1]-a[1],0)} kcal: ${sg(massPart,0)} from your body changing (${sg(p.F-cur.f,1)} ${u} fat, ${sg(p.L-cur.l,1)} ${u} lean) and ${sg(z[1]-a[1]-massPart,0)} from how your burn follows what you eat. The calorie line is the smoothest path that still lands on your goal; shaded bands are the likely range.`}
+   else{$('c4')._cfg=null;$('c4').innerHTML='';$('r4').textContent=`This chart starts drawing once you log a day's food alongside your weigh-ins (Now page → Food and training).`}}
   const day=r=>pd(r.d).toLocaleDateString('en',{weekday:'short',month:'short',day:'numeric'});
   hover($('c1'),$('r1'),list,r=>`${day(r)}: lean ${f1(r.ls)} ${u}, fat ${f1(r.f)} ${u}`);
   hover($('c2'),$('r2'),list,r=>`${day(r)}: weight ${f1(r.w)} ${u}`);
@@ -605,15 +1034,18 @@ function render(){
 
   /* ---- page 4: food ---- */
   const Wkg=cur.w*kgf,LBMkg=cur.l*kgf,Wlb=Wkg/KG;
-  const bmr=370+21.6*LBMkg,tdee=bmr*(+st.activity||1.55);
-  const eDay=((p.F-cur.f)*kgf*RHO_F+(p.L-cur.l)*kgf*RHO_L)/days,cal=tdee+eDay,cutting=eDay<0;
-  const pT=gpl*Wlb,pref=cl01(+st.carbFat||0,0,100)/100,rest=Math.max(0,cal-pT*4),floor=Math.min(rest,.5*Wkg*9);
+  const bmr=370+21.6*LBMkg,tdeeF=bmr*(+st.activity||1.55);
+  const eDay=((p.F-cur.f)*kgf*RHO_F+(p.L-cur.l)*kgf*RHO_L)/days,cutting=eDay<0;
+  /* 1 + 2. measured: today's intake that delivers the plan's storage rate, and the same at the target composition */
+  const pathNow=LB.ready?LB.solve(cur.l*lbf,cur.f*lbf,eDay):null,pathEnd=LB.ready?LB.solve(p.L*lbf,p.F*lbf,eDay):null;
+  const tdee=pathNow?pathNow.burn:tdeeF,cal=pathNow?pathNow.I:tdeeF+eDay;
+  const pT=protG,pref=cl01(+st.carbFat||0,0,100)/100,rest=Math.max(0,cal-pT*4),floor=Math.min(rest,.5*Wkg*9);
   const fatG=(floor+pref*(rest-floor))/9,carbG=(rest-fatG*9)/4;
   $('o_carbFat').textContent=`${Math.round(carbG*4/(rest||1)*100)}% carbs · ${Math.round(fatG*9/(rest||1)*100)}% fat`;
   $('nut').innerHTML=[
-    ['Calories per day',rn(cal),`Maintenance ≈ ${rn(tdee)}`],
+    [pathNow?'Calories today':'Calories per day',rn(cal),pathNow?`${LB.nP>=3?'Measured':'Estimated'} maintenance ≈ ${rn(tdee)} · ${rn(pathEnd.I)} by ${dateTxt}`:`Maintenance ≈ ${rn(tdee)} (formula)`],
     [cutting?'Daily deficit':'Daily surplus',(eDay>0?'+':'−')+rn(Math.abs(eDay)),`${(Math.abs(eDay)/tdee*100).toFixed(0)}% of maintenance`],
-    ['Protein',`${rn(pT)} g`,`${out.protein} body weight · ${Math.round(pT*4/(cal||1)*100)}% of calories`],
+    ['Protein',`${rn(pT)} g`,`${protCurve?`${(pT/(cur.l*lbf)*lbf).toFixed(2)} g/${u} lean, from your protein curve`:`${out.protein} body weight`} · ${Math.round(pT*4/(cal||1)*100)}% of calories`],
     ['Fat',`${rn(fatG)} g`,`${Math.round(fatG*9/(cal||1)*100)}% of calories`],
     ['Carbs',`${rn(carbG)} g`,`${Math.round(carbG*4/(cal||1)*100)}% of calories${carbG<50?' · under ~50 g is usually ketogenic':''}`]
   ].map(([a,b,c])=>`<div><div class="lbl">${a}</div><div class="big">${b}</div><div class="note">${c}</div></div>`).join('');
@@ -623,7 +1055,9 @@ function render(){
   if(cutting&&-eDay>.25*tdee)w.push('A deficit over 25% of maintenance usually costs more muscle than your cost setting assumes.');
   if(rest<.5*Wkg*9)w.push('Protein leaves too few calories to cover a healthy minimum of dietary fat.');
   $('nwarn').textContent=w.join(' ');
-  $('nnote').textContent=`Maintenance uses the Katch-McArdle formula on your lean mass (${rn(bmr)} kcal resting) × your activity level, so it can be off by 10–15%. If your trend runs faster or slower than planned, adjust the activity level. The surplus or deficit uses ${RHO_F.toLocaleString()} kcal per kg of fat and ${RHO_L.toLocaleString()} per kg of lean (Hall, 2008). Protein comes first at your setting; then fat gets at least 0.5 g per kg of body weight and the slider splits the rest. An estimate, not medical advice.`;
+  $('protSl').style.opacity=protCurve?.4:1;$('protNote').textContent=st.protSrc==='curve'&&!LM?'Your protein curve needs about four weeks of food logs with body fat readings; using the slider until then.':protCurve?`Lab page: ${rn(pT)} g covers muscle at ${f1(cur.bf)}% body fat with this plan's ${eDay<0?'deficit':'surplus'}, and it rises as you lean out.`:'';
+  if(pathNow)$('nnote').textContent=(LB.nP>=3?'':`For now this leans on typical values for your size and logged exercise; it becomes your own measured number over the next ${Math.max(1,Math.round(cl01(+st.lookback||14,10,28))+14-LB.full)} days. `)+`Maintenance is measured from your own food log and weight trend (Lab page), at your current composition and your usual exercise. "Calories today" is what delivers this plan's ${eDay<0?'deficit':'surplus'} today; as fat comes off and your body adapts it drifts to ${rn(pathEnd.I)} by ${dateTxt} (Timeline chart). The activity level above isn't used once maintenance is measured. Protein comes first; then fat gets at least 0.5 g per kg of body weight and the slider splits the rest. An estimate, not medical advice.`;
+  else $('nnote').textContent=`Maintenance uses the Katch-McArdle formula on your lean mass (${rn(bmr)} kcal resting) × your activity level, so it can be off by 10–15%. Log food on the Now page and after about four weeks it's measured instead. The surplus or deficit uses ${RHO_F.toLocaleString()} kcal per kg of fat and ${RHO_L.toLocaleString()} per kg of lean (Hall, 2008). Protein comes first at your setting; then fat gets at least 0.5 g per kg of body weight and the slider splits the rest. An estimate, not medical advice.`;
 
   /* ---- page 5: setup ---- */
   $('s_maxLean').max=u==='lb'?1.5:0.7;$('s_maxFat').max=u==='lb'?3:1.4;
@@ -635,17 +1069,19 @@ function render(){
   $('k2t').innerHTML=cv.fitL?`Each dot is a ${look}-day period where you gained lean. At <b>${f1(xNowL)}</b> ${hm?'FFMI':u+' lean'} your history says each ${u} of lean costs <b>${f2(cl01(cv.fitL(xNowL),-2,4))} ${u}</b> of fat. ${Math.abs(xGoalL-xNowL)>.05?`At your goal (${f1(xGoalL)}) it's <b>${f2(cl01(cv.fitL(xGoalL),-2,4))}</b>. `:''}${cv.fitL(xGoalL)>cv.fitL(xNowL)+.02?'Muscle gets more expensive the closer you get to your ceiling.':''} The plan uses <b>${f2(cl)}</b> ${useC&&clC!=null?'from this curve':'from your slider'}.`:`${cv.lg.length} muscle-gain period${cv.lg.length===1?'':'s'} so far; the curve needs 3. The plan uses your slider, <b>${f2(cl)}</b>.`;
   $('kNote').textContent=`Periods are ${look} days long (the trend lookback slider). A curve is only trusted across the range your data covers; past that it holds its last value. With measured curves on, the plan uses each curve's value halfway between now and your goal; until a curve has 3 periods, it falls back to the slider.`;
   CH.forEach(c=>draw(c,c._cfg||{}));
+  if(LABDEMO){const sm=LABS||(LABS=labSample()),Ld=lab(sm.list,sm.days,{unit:'lb',lookback:14});renderLab(Ld,{u:'lb',lbf:1,eb:-400,ppl:1,goal:Ld.ready?{ffm:Ld.now.ffm,f:Ld.now.f-12}:null})}
+  else renderLab(LB,{u,lbf,eb:eDay,ppl:pplPlan,goal:{ffm:p.L*lbf,f:p.F*lbf}});
 }
 
 /* ---------- pages ---------- */
 function show(){const id=PAGES[location.hash.slice(1)]?location.hash.slice(1):'now';
   document.querySelectorAll('.page').forEach(x=>x.classList.toggle('on',x.id==='p-'+id));
   document.querySelectorAll('nav a').forEach(a=>{a.classList.toggle('on',a.dataset.p===id);a.toggleAttribute('aria-current',a.dataset.p===id)});
-  $('q').textContent=PAGES[id];CH.forEach(c=>draw(c,c._cfg||{}))}
+  $('q').textContent=PAGES[id];CH.forEach(c=>draw(c,c._cfg||{}));drawLab()}
 addEventListener('hashchange',()=>{show();scrollTo(0,0)});
 document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g)location.hash=g.dataset.go});
-CH=['c1','c2','c3','k1','k2'].map($);
-const ro=new ResizeObserver(()=>CH.forEach(c=>c._cfg&&draw(c,c._cfg)));CH.forEach(c=>ro.observe(c));
+CH=['c1','c2','c3','c4','k1','k2'].map($);
+const ro=new ResizeObserver(()=>{CH.forEach(c=>c._cfg&&draw(c,c._cfg));drawLab()});['k3','k4','k5','k6','k7'].forEach(id=>ro.observe($(id)));CH.forEach(c=>ro.observe(c));
 
 /* ---------- page 1: weigh-in with auto-derivation ---------- */
 /* on the scale (and on DEXA) weight = fat + lean + bone: lean does not include bone */
@@ -663,7 +1099,8 @@ function derive(){const v={},E=[...A().entries].sort((a,b)=>a.d<b.d?-1:1);for(co
   $('boneTag').textContent=boneCarried?'from last weigh-in':'calculated';
   const M=corrModel(),u=A().settings.unit;
   if(v.w!=null&&v.f!=null&&M.on){const bfc=cl01(M.bf(v.f/v.w*100),2,60),fc=v.w*bfc/100,bc=v.b!=null?v.b*M.br:null,se=M.se(v.f/v.w*100);
-    $('corrOut').innerHTML=`Corrected: <b>${f1(bfc)}% ± ${f1(se)} body fat</b> · fat <b>${f1(fc)} ± ${f1(v.w*se/100)}</b> · lean <b>${bc!=null?f1(v.w-fc-bc):f1(v.w-fc)}</b> · bone <b>${bc!=null?f1(bc):'–'}</b> ${u} <span class="note">(scale said ${f1(v.f/v.w*100)}%)</span>`}
+    const wt=S.waterOn!==false&&LAB.waterFor?LAB.waterFor($('fd').value):null;
+    $('corrOut').innerHTML=(wt!=null&&Math.abs(wt)>=.1?`Water from recent carbs, sodium and water drunk: about <b>${sg(wt,1)} ${u}</b>, so your underlying weight is <b>${f1(v.w-wt)}</b>.<br>`:'')+`Corrected: <b>${f1(bfc)}% ± ${f1(se)} body fat</b> · fat <b>${f1(fc)} ± ${f1(v.w*se/100)}</b> · lean <b>${bc!=null?f1(v.w-fc-bc):f1(v.w-fc)}</b> · bone <b>${bc!=null?f1(bc):'–'}</b> ${u} <span class="note">(scale said ${f1(v.f/v.w*100)}%)</span>`}
   else $('corrOut').innerHTML='';
   return v}
 F.forEach(k=>$('x_'+k).addEventListener('input',e=>{e.target.value===''?typed.delete(k):typed.add(k);derive()}));
@@ -694,7 +1131,10 @@ document.addEventListener('input',e=>{const id=e.target.id;if(!id.startsWith('s_
 $('units').addEventListener('click',e=>{const to=e.target.dataset.u,D_=A(),from=D_.settings.unit;if(!to||to===from)return;const fx=to==='kg'?KG:1/KG,cv=v=>v==null||v===''?v:+(+v*fx).toFixed(2);
   D_.entries=D_.entries.map(x=>({d:x.d,w:cv(x.w),f:cv(x.f),l:cv(x.l),s:cv(x.s)}));for(const k of['maxLean','maxFat','goalW'])D_.settings[k]=cv(D_.settings[k]);
   D_.settings.unit=to;save();showSet();render();clearForm()});
-$('src').addEventListener('click',e=>{const s=e.target.dataset.s;if(!s)return;const st=A().settings;if(s==='slider'&&st.costSrc==='curve'){st.costFat=+(+$('s_costFat').value).toFixed(2);st.costLean=+(+$('s_costLean').value).toFixed(2)}st.costSrc=s;save();showSet();render()});
+$('src').addEventListener('click',e=>{const s=e.target.dataset.s;if(!s)return;const st=A().settings;if(s==='slider'&&st.costSrc!=='slider'){st.costFat=+(+$('s_costFat').value).toFixed(2);st.costLean=+(+$('s_costLean').value).toFixed(2)}st.costSrc=s;save();showSet();render()});
+$('protSeg').addEventListener('click',e=>{const v=e.target.dataset.p;if(!v)return;A().settings.protSrc=v;save();render()});
+$('limSeg').addEventListener('click',e=>{const v=e.target.dataset.l;if(!v)return;A().settings.limSrc=v;save();render()});
+$('watSeg').addEventListener('click',e=>{const v=e.target.dataset.w;if(v==null)return;S.waterOn=v==='1';try{localStorage.setItem(K,JSON.stringify(S))}catch(x){}render();derive()});
 $('reset').addEventListener('click',()=>{const D_=A(),o=D_.settings;D_.settings={...defsFor(o.unit),name:o.name,height:o.height};save();showSet();render()});
 
 /* ---------- backup (saved profile only) ---------- */
@@ -706,9 +1146,9 @@ $('c_add').addEventListener('click',()=>{const fx=A().settings.unit==='lb'?1:1/K
   S.calib=(S.calib||[]).filter(c=>c.d!==d);S.calib.push({d,w:w*fx,sf:sf*fx,sb:sb*fx,df:df*fx,db:db*fx});S.calib.sort((a,b)=>a.d<b.d?-1:1);
   try{localStorage.setItem(K,JSON.stringify(S))}catch(x){}['c_d','c_w','c_sf','c_sb','c_df','c_db'].forEach(id=>$(id).value='');$('c_msg').textContent='Scan added. All readings are re-corrected.';render();derive()});
 function restoreFrom(text){try{const p=JSON.parse(text);if(!Array.isArray(p.entries))throw 0;
-    S={v:2,entries:p.entries,settings:{...DEF,...p.settings},calib:Array.isArray(p.calib)?p.calib:CAL0.map(c=>({...c})),corrOn:p.corrOn!==false,lastBackup:p.lastBackup||iso(today())};
+    S={v:2,entries:p.entries,days:p.days&&typeof p.days==='object'?p.days:(S.days||{}),waterOn:p.waterOn!==false,settings:{...DEF,...p.settings},calib:Array.isArray(p.calib)?p.calib:CAL0.map(c=>({...c})),corrOn:p.corrOn!==false,lastBackup:p.lastBackup||iso(today())};
     who='me';$('who').value='me';try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}showSet();render();
-    $('bmsg').textContent=`Restored ${p.entries.length} weigh-ins and ${S.calib.length} DEXA scan${S.calib.length===1?'':'s'} to ${S.settings.name}.`}
+    $('bmsg').textContent=`Restored ${p.entries.length} weigh-ins, ${Object.keys(S.days||{}).length} days of food and ${S.calib.length} DEXA scan${S.calib.length===1?'':'s'} to ${S.settings.name}.`}
   catch(e){$('bmsg').textContent='That doesn\u2019t look like a backup from this app.'}}
 $('restore').addEventListener('click',()=>restoreFrom($('bk').value));
 $('bkFile').addEventListener('change',async e=>{const f=e.target.files&&e.target.files[0];if(!f)return;try{restoreFrom(await f.text())}catch(x){$('bmsg').textContent='Couldn\u2019t read that file.'}e.target.value=''});
