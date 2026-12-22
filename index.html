@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Body recomp tracker</title>
-<meta name="claude:search" content="A body recomposition planner laid out like a consult with a personal trainer, page by page: what you know about your body now, your goals, your timeline, what to eat, and fine-tuning. You log weight, fat, lean and bone mass and it fills in values it can calculate, with a guest mode for spot-checking someone else without saving. A daily food and training log (or a MyFitnessPal import) feeds a lab that measures your real maintenance calories, projects how your burn changes on the way to the goal, estimates your protein need at different body fat levels, models what drives the muscle cost of fat loss and the fat cost of muscle gain, and takes water from carbs, sodium and the scale's body water reading out of weigh-ins. It projects when you'll reach the goal at your current pace, draws a safe zone of muscle floor and fat ceiling that narrows toward contest day (July 4 by default, rolling over each year), maps the best calorie and protein combinations for fat loss and muscle gain, and plans a carb-loading peak week. Sliders set a goal body fat percentage and muscle to add; it shows BMI and FFMI, plans weekly fat loss and muscle gain, charts the measured cost curves of fat loss and muscle gain, and estimates calories and macros.">
+<meta name="claude:search" content="A body recomposition planner with a DEXA page that shows how scans calibrate a bathroom scale, laid out like a consult with a personal trainer, page by page: what you know about your body now, your goals, your timeline, what to eat, and fine-tuning. You log weight, fat, lean and bone mass and it fills in values it can calculate, with a guest mode for spot-checking someone else without saving. A daily food and training log (or a MyFitnessPal import) feeds a lab that measures your real maintenance calories, projects how your burn changes on the way to the goal, estimates your protein need at different body fat levels, models what drives the muscle cost of fat loss and the fat cost of muscle gain, and takes water from carbs, sodium and the scale's body water reading out of weigh-ins. It projects when you'll reach the goal at your current pace, draws a safe zone of muscle floor and fat ceiling that narrows toward contest day (July 4 by default, rolling over each year), maps the best calorie and protein combinations for fat loss and muscle gain, and plans a carb-loading peak week. Sliders set a goal body fat percentage and muscle to add; it shows BMI and FFMI, plans weekly fat loss and muscle gain, charts the measured cost curves of fat loss and muscle gain, and estimates calories and macros.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -52,8 +52,8 @@ body.nodata .nd,.ndm{display:none!important}body.nodata .ndm{display:block!impor
 .next{display:flex;justify-content:flex-end;padding:20px 0 8px}
 .next button{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:700}
 nav{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:5}
-nav .wrap{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));padding:0}
-nav a{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:62px;text-decoration:none;color:var(--mute);font-size:12.5px;font-weight:500;border-top:3px solid transparent}
+nav .wrap{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));padding:0}
+nav a{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:62px;text-decoration:none;color:var(--mute);font-size:12px;font-weight:500;border-top:3px solid transparent}
 nav a svg{width:22px;height:22px;margin-bottom:3px;fill:none;stroke:currentColor;stroke-width:1.8}
 nav a.on{color:var(--ink);border-top-color:var(--acc)}
 nav a:focus-visible{outline:3px solid var(--acc);outline-offset:-3px}
@@ -362,6 +362,68 @@ td button{min-height:36px;padding:4px 10px;font-size:14px;border-color:var(--lin
   </div></section>
 </div>
 
+<!-- ============ PAGE: DEXA CALIBRATION ============ -->
+<style>
+.flow{display:flex;flex-wrap:wrap;gap:8px;align-items:stretch;margin-top:6px}
+.flow>div{background:var(--card);border-radius:6px;padding:12px 14px;flex:1 1 150px;position:relative}
+.flow>div .lbl{font-size:13px;color:var(--mute)}.flow>div b{display:block;font-size:22px;font-variant-numeric:tabular-nums;line-height:1.15;margin:2px 0}.flow>div span{font-size:13px;color:var(--mute)}
+.flow>div.out{background:var(--ink);color:var(--bg)}.flow>div.out .lbl,.flow>div.out span{color:var(--bg);opacity:.75}
+#p-dexa #nextScan{display:none}
+.share{display:flex;height:34px;border-radius:4px;overflow:hidden;font-size:13px;font-weight:700;margin:6px 0 4px}.share span{display:flex;align-items:center;justify-content:center;white-space:nowrap;overflow:hidden;padding:0 6px}
+</style>
+<div class="page" id="p-dexa">
+  <section style="border:0"><div class="wrap">
+    <p style="margin:0 0 16px;max-width:72ch;font-size:17px">Your bathroom scale is <b>precise but not accurate</b>: it repeats itself well from day to day but sits several points off on body fat. A DEXA scan is accurate but only happens now and then. The scan taken the same morning as a scale reading shows how far off the scale is, and that correction is then applied to every daily reading.</p>
+    <div class="cards" id="dxCards"></div>
+  </div></section>
+  <section><div class="wrap">
+    <h2>Scale vs DEXA</h2>
+    <div class="key"><span><i style="background:var(--ink)"></i>Your DEXA scans (big dots)</span><span><i style="background:var(--bf)"></i>Correction used (shaded: likely range)</span><span><i style="background:var(--mute)"></i>If the scale were right (dashed)</span><span><i style="background:var(--calc)"></i>Your daily readings, corrected</span></div>
+    <svg class="chart" id="dx1" height="320"></svg>
+    <p class="note" id="dx1n"></p>
+  </div></section>
+  <section><div class="wrap">
+    <h2>Who decides the correction</h2>
+    <div id="dxShare"></div>
+    <p id="nextScan2" style="margin:12px 0 0;font-size:15px;font-weight:500"></p>
+  </div></section>
+  <section><div class="wrap">
+    <h2>This morning's reading, step by step</h2>
+    <div class="flow" id="dxSteps"></div>
+    <p class="note" id="dxStepsN" style="margin-top:10px"></p>
+  </div></section>
+  <section><div class="wrap">
+    <h2>Raw vs corrected over time</h2>
+    <div class="key"><span><i style="background:var(--mute)"></i>Scale said (dots)</span><span><i style="background:var(--bf)"></i>Corrected, 7-day average (shaded: likely range)</span><span><i style="background:var(--ink)"></i>DEXA scans, joined to that morning's scale reading</span></div>
+    <svg class="chart" id="dx2" height="280"></svg>
+  </div></section>
+  <section id="dxWaterSec"><div class="wrap">
+    <h2>Body water check</h2>
+    <div class="cards" id="dxWater"></div>
+  </div></section>
+  <section><div class="wrap">
+    <h2>Your scans</h2>
+    <div class="row"><span>Correct scale readings</span><div class="seg" id="corrSeg"><button type="button" data-c="1">On</button><button type="button" data-c="0">Off</button></div></div>
+    <p id="corrSum" style="margin:0 0 8px;font-size:15px"></p>
+    <p id="nextScan" style="margin:0 0 12px;font-size:15px;font-weight:500"></p>
+    <table class="stack"><thead><tr><th>Scan date</th><th>Weight</th><th>Scale body fat</th><th>DEXA body fat</th><th>Scale reads</th><th>Scale bone</th><th>DEXA bone</th><th>Scale water</th><th></th></tr></thead><tbody id="calT"></tbody></table>
+    <details style="margin-top:14px"><summary style="cursor:pointer;font-weight:500;min-height:44px;display:flex;align-items:center">Add a DEXA scan</summary>
+      <p class="note">Weigh in on the bathroom scale right before the scan, under the same conditions as your morning weigh-ins (fasted, after the bathroom). DEXA bone is worked out as weight − DEXA fat − DEXA lean.</p>
+      <div id="calF" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;align-items:end">
+        <label>Scan date<input type="date" id="c_d"></label>
+        <label>Weight (<span class="u">lb</span>)<input type="number" step="any" inputmode="decimal" id="c_w"></label>
+        <label>Scale body fat %<input type="number" step="any" inputmode="decimal" id="c_sbf"></label>
+        <label>Scale bone (<span class="u">lb</span>, optional)<input type="number" step="any" inputmode="decimal" id="c_sb"></label>
+        <label>Scale body water (<span class="u">lb</span>, optional)<input type="number" step="any" inputmode="decimal" id="c_stw"></label>
+        <label>DEXA body fat %<input type="number" step="any" inputmode="decimal" id="c_dbf"></label>
+        <label>DEXA lean mass (<span class="u">lb</span>, optional)<input type="number" step="any" inputmode="decimal" id="c_dl"></label>
+        <button type="button" id="c_add">Add scan</button>
+      </div>
+      <p class="note" id="c_msg"></p>
+    </details>
+  </div></section>
+</div>
+
 <!-- ============ PAGE 6: SETUP ============ -->
 <style>
 .sets{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:0 40px}
@@ -386,26 +448,10 @@ textarea{width:100%;min-height:100px;font:13px/1.4 ui-monospace,monospace;paddin
     <div class="row"><span>Units</span><div class="seg" id="units"><button type="button" data-u="lb">lb</button><button type="button" data-u="kg">kg</button></div><span class="note">Switching converts the logged data and limits.</span></div>
   </div></section>
   <section><div class="wrap">
-    <h2>Scale correction</h2>
-    <div class="row"><span>Correct scale readings</span><div class="seg" id="corrSeg"><button type="button" data-c="1">On</button><button type="button" data-c="0">Off</button></div></div>
+    <h2>Water correction</h2>
     <div class="row"><span>Take out water (body water reading, carbs, sodium, water drunk)</span><div class="seg" id="watSeg"><button type="button" data-w="1">On</button><button type="button" data-w="0">Off</button></div></div>
     <p class="note" id="watNote" style="margin:-6px 0 12px"></p>
-    <p id="corrSum" style="margin:0 0 8px;font-size:15px"></p>
-    <p id="nextScan" style="margin:0 0 12px;font-size:15px;font-weight:500"></p>
-    <table class="stack"><thead><tr><th>DEXA date</th><th>Weight</th><th>Scale body fat</th><th>DEXA body fat</th><th>Scale bone</th><th>DEXA bone</th><th></th></tr></thead><tbody id="calT"></tbody></table>
-    <details style="margin-top:14px"><summary style="cursor:pointer;font-weight:500;min-height:44px;display:flex;align-items:center">Add a DEXA scan</summary>
-      <p class="note">Weigh in on the bathroom scale right before the scan, under the same conditions as your morning weigh-ins (fasted, after the bathroom).</p>
-      <div id="calF" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;align-items:end">
-        <label>Scan date<input type="date" id="c_d"></label>
-        <label>Weight (<span class="u">lb</span>)<input type="number" step="any" inputmode="decimal" id="c_w"></label>
-        <label>Scale fat mass (<span class="u">lb</span>)<input type="number" step="any" inputmode="decimal" id="c_sf"></label>
-        <label>Scale bone (<span class="u">lb</span>)<input type="number" step="any" inputmode="decimal" id="c_sb"></label>
-        <label>DEXA fat mass (<span class="u">lb</span>)<input type="number" step="any" inputmode="decimal" id="c_df"></label>
-        <label>DEXA bone (<span class="u">lb</span>)<input type="number" step="any" inputmode="decimal" id="c_db"></label>
-        <button type="button" id="c_add">Add scan</button>
-      </div>
-      <p class="note" id="c_msg"></p>
-    </details>
+    <p class="note">DEXA scans and the scale correction now live on the DEXA page.</p>
   </div></section>
   <section><div class="wrap">
     <h2>Limits</h2>
@@ -458,6 +504,7 @@ textarea{width:100%;min-height:100px;font:13px/1.4 ui-monospace,monospace;paddin
   <a href="#timeline" data-p="timeline"><svg viewBox="0 0 24 24"><path d="M3 18l6-6 4 4 8-8"/><path d="M16 8h5v5"/></svg>Timeline</a>
   <a href="#food" data-p="food"><svg viewBox="0 0 24 24"><path d="M7 3v8a3 3 0 0 0 3 3v7M7 3v5M10 3v5M17 3c-2 2-2 7 0 9v9"/></svg>Food</a>
   <a href="#lab" data-p="lab"><svg viewBox="0 0 24 24"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3"/><path d="M7.5 15h9"/></svg>Lab</a>
+  <a href="#dexa" data-p="dexa"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/><circle cx="12" cy="12" r="1.2"/></svg>DEXA</a>
   <a href="#setup" data-p="setup"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>Setup</a>
 </div></nav>
 
@@ -476,15 +523,19 @@ const rn=v=>Math.round(v).toLocaleString('en'),cl01=(v,a,b)=>Math.min(b,Math.max
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 /* Hall (2008): metabolizable energy of body fat 9,440 kcal/kg, fat-free mass ~1,816 kcal/kg */
 const RHO_F=9440,RHO_L=1816;
-const PAGES={now:'What do you know about your body right now?',goals:'What are your body composition goals?',timeline:'What is your timeline?',food:'What should you be eating?',lab:'What is your body actually doing?',setup:'Fine-tuning'};
+const PAGES={now:'What do you know about your body right now?',goals:'What are your body composition goals?',timeline:'What is your timeline?',food:'What should you be eating?',lab:'What is your body actually doing?',dexa:'How the DEXA keeps your scale honest',setup:'Fine-tuning'};
 
 /* profiles: "me" is saved; "guest" lives in memory only */
 let S={entries:[],settings:{...DEF}},lastDel=null,who='me';
 /* DEXA calibration scans, stored in lb. 3/2/26: bathroom scale right before a DEXA, both fasted at ~7am. */
-const CAL0=[{d:'2026-03-02',w:209.6,sf:57.64,sb:7.6,df:34.1648,db:5.93}];
-S.v=2;S.calib=CAL0.map(c=>({...c}));S.corrOn=true;S.days={};S.waterOn=true;
+/* 12/22/26: scale 222.4 lb, 30.5% fat, 111.6 lb water (no bone reading); DEXA 20.4% fat, 171.3 lb lean, so DEXA bone = 222.4 − 45.37 − 171.3 */
+const CAL0=[{d:'2026-03-02',w:209.6,sf:57.64,sb:7.6,df:34.1648,db:5.93},{d:'2026-12-22',w:222.4,sf:67.832,sb:null,tw:111.6,df:45.3696,dl:171.3,db:5.7304}];
+/* scans shipped with the app are added once to a saved log that doesn't have them (a scan you remove stays removed) */
+const mergeCal=(T,seen)=>{const have=new Set((T.calib||[]).map(c=>c.d)),done=new Set(seen||[]);for(const c of CAL0)if(!have.has(c.d)&&!done.has(c.d))(T.calib=T.calib||[]).push({...c});
+  T.calib.sort((a,b)=>a.d<b.d?-1:1);T.calibMerged=CAL0.map(c=>c.d)};
+S.v=2;S.calib=CAL0.map(c=>({...c}));S.calibMerged=CAL0.map(c=>c.d);S.corrOn=true;S.days={};S.waterOn=true;
 try{const raw=localStorage.getItem(K);if(raw){const p=JSON.parse(raw);const s={...p.settings};for(const k of Object.keys(s))if(!(k in DEF))delete s[k];if(!('targetAuto' in s))s.targetAuto=!s.target||s.target===nextJ4();if(!('goalW' in s))s.goalBF=DEF.goalBF;if(!num(s.height))s.height=DEF.height;S.settings={...DEF,...s};
-  if(p.v===2){S.entries=p.entries||[];if(p.days&&typeof p.days==='object')S.days=p.days;if(p.waterOn===false)S.waterOn=false;if(Array.isArray(p.calib))S.calib=p.calib;if(p.corrOn===false)S.corrOn=false;if(p.lastBackup)S.lastBackup=p.lastBackup}
+  if(p.v===2){S.entries=p.entries||[];if(p.days&&typeof p.days==='object')S.days=p.days;if(p.waterOn===false)S.waterOn=false;if(Array.isArray(p.calib))S.calib=p.calib;mergeCal(S,p.calibMerged);if(p.corrOn===false)S.corrOn=false;if(p.lastBackup)S.lastBackup=p.lastBackup;try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}}
   else if((p.entries||[]).length){/* older logs used uncorrected numbers: start fresh, keep a copy */localStorage.setItem(K+'.old',raw);localStorage.setItem(K,JSON.stringify(S))}}}catch(e){}
 const defsFor=u=>{const d={...DEF,unit:u};if(u==='kg')for(const k of['goalW','maxLean','maxFat'])d[k]=+(DEF[k]*KG).toFixed(2);return d};
 const G={entries:[],days:{},settings:{...defsFor(S.settings.unit),name:'Guest',height:''}};
@@ -593,15 +644,15 @@ const cmOf=(ft,inch,cm,metric)=>{if(metric){const c=num(cm);return c&&c>50?c:nul
    (1.2/0.15)² = 64 points², about two scans 11 points apart. Below that, published studies outweigh your scans. */
 const SIG=1.2,TAU=.15,LAM=(SIG/TAU)**2;
 function corrModel(){const cal=S.calib||[],n=cal.length,on=S.corrOn!==false&&n>0;
-  const xs=cal.map(c=>c.sf/c.w*100),ys=cal.map(c=>c.df/c.w*100),br=n?cal.reduce((a,c)=>a+c.db/c.sb,0)/n:1;
+  const xs=cal.map(c=>c.sf/c.w*100),ys=cal.map(c=>c.df/c.w*100),bs=cal.filter(c=>c.sb>0&&c.db>0),br=bs.length?bs.reduce((a,c)=>a+c.db/c.sb,0)/bs.length:1;
   if(!on)return{on,n,br:1,bf:x=>x,se:()=>0,txt:n?'Correction is off: numbers are straight from the scale.':'No DEXA scans yet, so readings are used as-is.'};
   const mx=xs.reduce((a,b)=>a+b,0)/n,my=ys.reduce((a,b)=>a+b,0)/n;let sxx=0,sxy=0;xs.forEach((x,i)=>{sxx+=(x-mx)**2;sxy+=(x-mx)*(ys[i]-my)});
   const b=(sxy+LAM)/(sxx+LAM),a=my-b*mx,vb=SIG*SIG/(sxx+LAM),share=sxx/(sxx+LAM),gap=mx-my;
   const bf=x=>a+b*x,se=x=>Math.sqrt(SIG*SIG/n+(x-mx)**2*vb);
   const txt=n===1||share<.05
-    ?`From ${n===1?'your one DEXA scan':n+' DEXA scans'}: near ${f1(mx)}% your scale reads ${f1(Math.abs(gap))} points ${gap>0?'high':'low'}, so the app ${gap>0?'subtracts':'adds'} ${f1(Math.abs(gap))}. How that gap changes as your body fat moves is borrowed from published studies (a slope of about 1). Bone × ${br.toFixed(2)}. Lean = weight − fat − bone.`
-    :`From ${n} DEXA scans spread over ${f1(Math.max(...xs)-Math.min(...xs))} points of scale body fat: real body fat ≈ ${a.toFixed(1)} + ${b.toFixed(2)} × scale body fat. Your scans set ${Math.round(share*100)}% of that slope and published studies set the rest. Bone × ${br.toFixed(2)}. Lean = weight − fat − bone.`;
-  return{on,n,br,bf,se,txt,mx,sxx}}
+    ?`From ${n===1?'your one DEXA scan':n+' DEXA scans'}: near ${f1(mx)}% your scale reads ${f1(Math.abs(gap))} points ${gap>0?'high':'low'}, so the app ${gap>0?'subtracts':'adds'} ${f1(Math.abs(gap))}. How that gap changes as your body fat moves is borrowed from published studies (a slope of about 1). Bone × ${br.toFixed(2)}${bs.length?` (from ${bs.length} scan${bs.length>1?'s':''} with a scale bone reading)`:''}. Lean = weight − fat − bone.`
+    :`From ${n} DEXA scans spread over ${f1(Math.max(...xs)-Math.min(...xs))} points of scale body fat: real body fat ≈ ${a<0?'−':''}${Math.abs(a).toFixed(1)} + ${b.toFixed(2)} × scale body fat. Your scans set ${Math.round(share*100)}% of that slope and published studies set the rest. Bone × ${br.toFixed(2)}${bs.length?` (from ${bs.length} scan${bs.length>1?'s':''} with a scale bone reading)`:''}. Lean = weight − fat − bone.`;
+  return{on,n,br,nb:bs.length,bf,se,txt,mx,my,sxx,a,b,share,xs,ys}}
 /* raw scale entry → corrected entry. l = fat-free mass (lean + bone) for the math; ls = lean without bone */
 function correctList(raw){const M=corrModel();let lastB=null;
   return raw.map(e=>{const bfr=e.f/e.w*100,bfc=cl01(M.bf(bfr),2,60),f=e.w*bfc/100;
@@ -621,7 +672,7 @@ function renderCal(M,u,rawNow){const fx=u==='lb'?1:KG,v=x=>f1(x*fx);
   $('nextScan').textContent=nx;
   document.querySelectorAll('#corrSeg button').forEach(b=>b.classList.toggle('on',(b.dataset.c==='1')===(S.corrOn!==false)));
   $('corrSum').textContent=(S.calib||[]).length?M.txt:'No DEXA scans yet, so readings are used as-is.';
-  $('calT').innerHTML=(S.calib||[]).map((c,i)=>`<tr><td>${pd(c.d).toLocaleDateString('en',{month:'short',day:'numeric',year:'numeric'})}</td><td>${v(c.w)} ${u}</td><td>${f1(c.sf/c.w*100)}%</td><td><b>${f1(c.df/c.w*100)}%</b></td><td>${v(c.sb)} ${u}</td><td><b>${v(c.db)} ${u}</b></td><td><button type="button" data-cdel="${i}" aria-label="Remove scan ${c.d}">Remove</button></td></tr>`).join('');
+  $('calT').innerHTML=(S.calib||[]).map((c,i)=>`<tr><td>${pd(c.d).toLocaleDateString('en',{month:'short',day:'numeric',year:'numeric'})}</td><td>${v(c.w)} ${u}</td><td>${f1(c.sf/c.w*100)}%</td><td><b>${f1(c.df/c.w*100)}%</b></td><td>${sg(c.sf/c.w*100-c.df/c.w*100,1)} pts</td><td>${c.sb!=null?v(c.sb)+' '+u:'–'}</td><td><b>${c.db!=null?v(c.db)+' '+u:'–'}</b></td><td>${c.tw!=null?v(c.tw)+' '+u:'–'}</td><td><button type="button" data-cdel="${i}" aria-label="Remove scan ${c.d}">Remove</button></td></tr>`).join('');
 }
 
 /* =====================================================================================
@@ -813,6 +864,7 @@ function lchart(svg,c){const W=svg.clientWidth;if(!W)return;const H=+svg.getAttr
   for(const b of B)if(b.pts.length>1)g+=`<path d="${b.pts.map((p,i)=>(i?'L':'M')+X(p[0]).toFixed(1)+','+Y(p[2]).toFixed(1)).join('')}${[...b.pts].reverse().map(p=>'L'+X(p[0]).toFixed(1)+','+Y(p[1]).toFixed(1)).join('')}Z" fill="${b.color}" opacity=".15"/>`;
   g+=D.map(p=>`<circle cx="${X(p.x)}" cy="${Y(p.y)}" r="${p.r||4.5}" fill="${p.color||c.color}" opacity="${p.op??.55}"/>`).join('');
   for(const l of L)if(l.pts.length>1)g+=`<path d="${l.pts.map((p,i)=>(i?'L':'M')+X(p[0]).toFixed(1)+','+Y(p[1]).toFixed(1)).join('')}" fill="none" stroke="${l.color}" stroke-width="${l.wd||2.5}" ${l.dash?'stroke-dasharray="6 5"':l.dot?'stroke-dasharray="1.5 4.5"':''} stroke-linejoin="round"/>`;
+  for(const t of c.labels||[])g+=`<text x="${X(t.x)+(t.dx??9)}" y="${Y(t.y)+(t.dy??-9)}" text-anchor="${t.anchor||'start'}" style="fill:var(--ink);font-weight:700">${t.text}</text>`;
   const mk=c.marks||[];mk.forEach((k,i)=>{const x=X(k.x),near=mk.length===2&&Math.abs(X(mk[0].x)-X(mk[1].x))<70,an=!near?'middle':(X(k.x)<=X(mk[1-i].x)?'end':'start');
     g+=`<line x1="${x}" x2="${x}" y1="${m.t}" y2="${H-m.b}" stroke="var(--ink)" stroke-dasharray="${k.solid?'':'4 4'}"/><text x="${an==='end'?x-3:an==='start'?x+3:x}" y="${m.t-8}" text-anchor="${an}" style="fill:var(--ink);font-weight:700">${k.label}</text>`});
   svg.innerHTML=g}
@@ -984,6 +1036,51 @@ $('mfpBtn').addEventListener('click',()=>doMFP($('mfpBox').value));
 $('mfpFile').addEventListener('change',async e=>{for(const f of e.target.files||[])doMFP(await f.text());e.target.value=''});
 $('labDemo').addEventListener('click',()=>{LABDEMO=!LABDEMO;render()});
 
+/* ---------- DEXA page: how scans and the scale are combined ---------- */
+function renderDexa(M,u,list){const cal=S.calib||[],fx=u==='lb'?1:KG,v=x=>f1(x*fx),sd=d=>pd(d).toLocaleDateString('en',{month:'short',day:'numeric',year:'numeric'}),me=who==='me';
+  $('nextScan2').textContent=$('nextScan').textContent;
+  const off=!cal.length||!M.on;['dxShare','dxSteps'].forEach(id=>$(id).innerHTML='');
+  if(off){$('dxCards').innerHTML=`<p class="note" style="font-size:15px">${cal.length?'The correction is switched off (below), so every reading is used as the scale gives it.':'Add a DEXA scan below to start calibrating.'}</p>`;LCH.dx1=null;LCH.dx2=null;$('dx1').innerHTML='';$('dx2').innerHTML='';$('dxWaterSec').hidden=true;$('dx1n').textContent='';$('dxStepsN').textContent='';return}
+  const raws=list.map(e=>e.rawBF),raw7=raws.length?avg(raws.slice(-7)):M.mx,gap=raw7-M.bf(raw7),gaps=cal.map(c=>c.sf/c.w*100-c.df/c.w*100);
+  $('dxCards').innerHTML=[
+    lcard('var(--fat)','Your scale reads',`${sg(gap,1)} <small>points</small>`,`${gap>0?'Too high':'Too low'} near ${f1(raw7)}%, where your recent readings sit. At your scans it was off by ${gaps.map(g=>sg(g,1)).join(' and ')} points.`),
+    lcard('var(--bf)','The correction',`${M.a<0?'−':''}${Math.abs(M.a).toFixed(1)} + ${M.b.toFixed(2)} × <small>scale %</small>`,`Real body fat from the scale's reading, fitted through ${M.n} scan${M.n>1?'s':''}.`),
+    lcard('var(--ink)','Best estimate now',`${f1(M.bf(raw7))}% <small>± ${f1(1.28*M.se(raw7))}</small>`,`Likely range. It's narrowest close to your scans and widens the further your readings move from them.`)].join('');
+  /* chart 1: scale % (x) against real % (y) */
+  const xsAll=[...M.xs,...raws],lo=Math.floor(Math.min(...xsAll)-2),hi=Math.ceil(Math.max(...xsAll)+2),grid=Array.from({length:31},(_,i)=>lo+(hi-lo)*i/30);
+  LCH.dx1={lab:1,color:'var(--bf)',xl:'Scale body fat %  →  real body fat % (up the side)',
+    bands:[{color:'var(--bf)',pts:grid.map(x=>[x,M.bf(x)-1.28*M.se(x),M.bf(x)+1.28*M.se(x)])}],
+    lines:[{color:'var(--mute)',dash:1,wd:1.5,pts:[[lo,lo],[hi,hi]]},{color:'var(--bf)',pts:grid.map(x=>[x,M.bf(x)])},...cal.map((c,i)=>({color:'var(--ink)',wd:1.5,dash:1,pts:[[M.xs[i],M.xs[i]],[M.xs[i],M.ys[i]]]}))],
+    dots:[...list.map(e=>({x:e.rawBF,y:M.bf(e.rawBF),r:3,op:.55,color:'var(--calc)'})),...cal.map((c,i)=>({x:M.xs[i],y:M.ys[i],r:7,op:1,color:'var(--ink)'}))],
+    labels:cal.map((c,i)=>({x:M.xs[i],y:M.ys[i],text:pd(c.d).toLocaleDateString('en',{month:'short',year:'2-digit'}),dy:18}))};
+  $('dx1n').textContent=`Each big dot is a DEXA scan, placed at what your scale said that morning. The dashed drop from the grey line (where a perfect scale would sit) down to the dot is how far the scale was off. The gold line runs through your scans; every daily reading (small dots) is moved straight down onto it. Its tilt is mostly borrowed from published studies until your scans are further apart (next section).`;
+  /* who decides */
+  const sh=M.share,pc=x=>Math.round(x*100)+'%',spread=Math.max(...M.xs)-Math.min(...M.xs);
+  $('dxShare').innerHTML=`<p style="margin:0;font-size:15px"><b>How far off the scale is</b>, at your usual body fat</p><div class="share"><span style="flex:1;background:var(--ink);color:var(--bg)">Your scans 100%</span></div>
+    <p style="margin:14px 0 0;font-size:15px"><b>How that gap changes as you lean out</b>, the tilt of the gold line</p><div class="share"><span style="flex:${Math.max(sh,.001)};background:var(--ink);color:var(--bg)">${sh>.15?'Your scans '+pc(sh):''}</span><span style="flex:${1-sh};background:var(--plane);color:var(--ink)">Published studies ${pc(1-sh)}${sh<=.15?` · your scans ${pc(sh)}`:''}</span></div>
+    <p class="note" style="margin-top:8px">Your scans are ${f1(spread)} points of scale body fat apart. Scans far apart in body fat pin down the tilt; scans close together mostly re-check the gap. Studies comparing foot-to-foot scales with DEXA find a tilt near 1 (the gap stays about the same), so that's the starting point. The gap moving from ${sg(gaps[0],1)} to ${sg(gaps.at(-1),1)} could be the tilt or the scale drifting over time; more scans will tell them apart.</p>`;
+  /* step by step, latest weigh-in */
+  const e=list.at(-1);
+  if(e){const W=e.raw.w,x=e.rawBF,y=cl01(M.bf(x),2,60),F0=W*y/100,wat=e.wat||0,dF=F0-e.f,B=e.b;
+    const box=(l,b,n,cls='')=>`<div class="${cls}"><div class="lbl">${l}</div><b>${b}</b><span>${n}</span></div>`;
+    $('dxSteps').innerHTML=box('1 · Scale says',`${v(W)} ${u}`,`${f1(x)}% body fat`)+box('2 · Correct body fat',`${f1(y)}%`,`${M.a<0?'−':''}${Math.abs(M.a).toFixed(1)} + ${M.b.toFixed(2)} × ${f1(x)}`)+box('3 · Fat mass',`${v(F0)} ${u}`,`${v(W)} × ${f1(y)}%`)+
+      box('4 · Bone',B!=null?`${v(B)} ${u}`:'–',B==null?'no bone reading yet':e.s!=null?`scale bone × ${M.br.toFixed(2)}`:'carried from your last bone reading')+
+      (Math.abs(wat)>=.05||Math.abs(dF)>=.05?box('5 · Water',`${sg(-wat*fx,1)} ${u}`,`taken out of weight${Math.abs(dF)>=.05?`, fat ${sg(-dF*fx,1)}`:''} (Lab: body water, carbs, sodium)`):'')+
+      box('Best estimate',`${v(e.f)} fat · ${v(e.ls)} lean`,`${f1(e.f/e.w*100)}% of ${v(e.w)} ${u}`,'out');
+    $('dxStepsN').textContent=`Your weigh-in from ${sd(e.d)}. Lean = weight − fat − bone. Every reading in your log goes through the same steps, and when a new scan is added they're all redone.`}
+  else $('dxStepsN').textContent='Log a weigh-in on the Now page to see it corrected step by step.';
+  /* chart 2: over time */
+  const sm=list.length?smooth(list,q=>q.f/q.w*100,7):[];
+  LCH.dx2={lab:1,time:1,color:'var(--bf)',xl:'',
+    bands:list.length>1?[{color:'var(--bf)',pts:list.map((q,i)=>[+pd(q.d),sm[i]-1.28*q.se,sm[i]+1.28*q.se])}]:[],
+    lines:[...(list.length>1?[{color:'var(--bf)',pts:list.map((q,i)=>[+pd(q.d),sm[i]])}]:[]),...cal.map(c=>({color:'var(--ink)',wd:1.5,pts:[[+pd(c.d),c.sf/c.w*100],[+pd(c.d),c.df/c.w*100]]}))],
+    dots:[...list.map(q=>({x:+pd(q.d),y:q.rawBF,r:2.6,op:.5,color:'var(--mute)'})),...(list.length===1?[{x:+pd(list[0].d),y:list[0].f/list[0].w*100,r:4,op:1,color:'var(--bf)'}]:[]),...cal.flatMap(c=>[{x:+pd(c.d),y:c.sf/c.w*100,r:6,op:1,color:'var(--mute)'},{x:+pd(c.d),y:c.df/c.w*100,r:7,op:1,color:'var(--ink)'}])],
+    labels:cal.map(c=>({x:+pd(c.d),y:c.df/c.w*100,text:'DEXA',dy:20,anchor:'middle',dx:0}))};
+  /* body water check: scale water against the ~73% water of DEXA's fat-free mass */
+  const wc=cal.filter(c=>c.tw!=null&&c.df!=null);$('dxWaterSec').hidden=!wc.length;
+  if(wc.length){const c=wc.at(-1),ffm=c.w-c.df,exp=.73*ffm,r=c.tw/exp;
+    $('dxWater').innerHTML=lcard('var(--calc)','Scale body water vs DEXA',`${Math.round(r*100)}% <small>of expected</small>`,`On ${sd(c.d)} your scale said ${v(c.tw)} ${u} of water. DEXA's fat-free mass (${v(ffm)} ${u}) at the typical 73% water implies about ${v(exp)} ${u}. The app only uses body water for day-to-day swings, so a steady offset like this doesn't affect your numbers.`)}
+}
 let CH=[],ZONE=null;
 function render(){
   /* contest day defaults to the nearest coming July 4 and rolls over the day after; a custom date rolls to July 4 once it has passed */
@@ -1000,6 +1097,7 @@ function render(){
   document.querySelectorAll('#limSeg button').forEach(b=>b.classList.toggle('on',b.dataset.l===st.limSrc));
   renderBk();
   renderCal(M,u,list.length?smooth(list,e=>e.rawBF,Math.max(1,+st.smooth||7)).at(-1):null);
+  renderDexa(M,u,list);
   document.body.classList.toggle('kg',u==='kg');document.body.classList.toggle('guest',who==='guest');document.body.classList.toggle('nodata',empty);
   document.querySelectorAll('.u').forEach(e=>e.textContent=u);
   $('meOpt').textContent=S.settings.name||'Me';
@@ -1205,7 +1303,7 @@ function show(){const id=PAGES[location.hash.slice(1)]?location.hash.slice(1):'n
 addEventListener('hashchange',()=>{show();scrollTo(0,0)});
 document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g)location.hash=g.dataset.go});
 CH=['c1','c2','c3','c4','c5','k1','k2'].map($);
-const ro=new ResizeObserver(()=>{CH.forEach(c=>c._cfg&&draw(c,c._cfg));drawLab()});['k3','k4','k5','k6','k7','k8','k9'].forEach(id=>ro.observe($(id)));CH.forEach(c=>ro.observe(c));
+const ro=new ResizeObserver(()=>{CH.forEach(c=>c._cfg&&draw(c,c._cfg));drawLab()});['k3','k4','k5','k6','k7','k8','k9','dx1','dx2'].forEach(id=>ro.observe($(id)));CH.forEach(c=>ro.observe(c));
 
 /* ---------- page 1: weigh-in with auto-derivation ---------- */
 /* on the scale (and on DEXA) weight = fat + lean + bone: lean does not include bone */
@@ -1266,13 +1364,14 @@ $('reset').addEventListener('click',()=>{const D_=A(),o=D_.settings;D_.settings=
 $('copy').addEventListener('click',async()=>{const t=JSON.stringify(S);$('bk').value=t;try{await navigator.clipboard.writeText(t);$('bmsg').textContent='Copied. Paste it somewhere safe, like a note.';markBackedUp()}catch(e){$('bk').select();$('bmsg').textContent='Selected. Copy it from the box.'}});
 $('corrSeg').addEventListener('click',e=>{const c=e.target.dataset.c;if(c==null)return;S.corrOn=c==='1';try{localStorage.setItem(K,JSON.stringify(S))}catch(x){}render();derive()});
 $('calT').addEventListener('click',e=>{const i=e.target.dataset.cdel;if(i==null)return;S.calib.splice(+i,1);try{localStorage.setItem(K,JSON.stringify(S))}catch(x){}render();derive()});
-$('c_add').addEventListener('click',()=>{const fx=A().settings.unit==='lb'?1:1/KG,g=id=>num($(id).value),d=$('c_d').value,w=g('c_w'),sf=g('c_sf'),sb=g('c_sb'),df=g('c_df'),db=g('c_db');
-  if(!d||[w,sf,sb,df,db].some(x=>x==null||x<=0)){$('c_msg').textContent='Fill in every field to add a scan.';return}
-  S.calib=(S.calib||[]).filter(c=>c.d!==d);S.calib.push({d,w:w*fx,sf:sf*fx,sb:sb*fx,df:df*fx,db:db*fx});S.calib.sort((a,b)=>a.d<b.d?-1:1);
-  try{localStorage.setItem(K,JSON.stringify(S))}catch(x){}['c_d','c_w','c_sf','c_sb','c_df','c_db'].forEach(id=>$(id).value='');$('c_msg').textContent='Scan added. All readings are re-corrected.';render();derive()});
+$('c_add').addEventListener('click',()=>{const fx=A().settings.unit==='lb'?1:1/KG,g=id=>num($(id).value),d=$('c_d').value,w=g('c_w'),sbf=g('c_sbf'),dbf=g('c_dbf'),sb=g('c_sb'),stw=g('c_stw'),dl=g('c_dl');
+  if(!d||[w,sbf,dbf].some(x=>x==null||x<=0)){$('c_msg').textContent='Date, weight and both body fat percentages are needed to add a scan.';return}
+  const W=w*fx,df=W*dbf/100,o={d,w:W,sf:W*sbf/100,sb:sb!=null?sb*fx:null,df};if(stw!=null)o.tw=stw*fx;if(dl!=null){o.dl=dl*fx;o.db=W-df-dl*fx;if(o.db<=0||o.db>W*.1){$('c_msg').textContent='Weight − DEXA fat − DEXA lean gives an impossible bone mass. Check the numbers.';return}}
+  S.calib=(S.calib||[]).filter(c=>c.d!==d);S.calib.push(o);S.calib.sort((a,b)=>a.d<b.d?-1:1);
+  try{localStorage.setItem(K,JSON.stringify(S))}catch(x){}['c_d','c_w','c_sbf','c_sb','c_stw','c_dbf','c_dl'].forEach(id=>$(id).value='');$('c_msg').textContent='Scan added. All readings are re-corrected.';render();derive()});
 function restoreFrom(text){try{const p=JSON.parse(text);if(!Array.isArray(p.entries))throw 0;
-    S={v:2,entries:p.entries,days:p.days&&typeof p.days==='object'?p.days:(S.days||{}),waterOn:p.waterOn!==false,settings:{...DEF,...p.settings},calib:Array.isArray(p.calib)?p.calib:CAL0.map(c=>({...c})),corrOn:p.corrOn!==false,lastBackup:p.lastBackup||iso(today())};
-    who='me';$('who').value='me';try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}showSet();render();
+    S={v:2,entries:p.entries,days:p.days&&typeof p.days==='object'?p.days:(S.days||{}),waterOn:p.waterOn!==false,settings:{...DEF,...p.settings},calib:Array.isArray(p.calib)?p.calib:[],corrOn:p.corrOn!==false,lastBackup:p.lastBackup||iso(today())};
+    mergeCal(S,p.calibMerged);who='me';$('who').value='me';try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}showSet();render();
     $('bmsg').textContent=`Restored ${p.entries.length} weigh-ins, ${Object.keys(S.days||{}).length} days of food and ${S.calib.length} DEXA scan${S.calib.length===1?'':'s'} to ${S.settings.name}.`}
   catch(e){$('bmsg').textContent='That doesn\u2019t look like a backup from this app.'}}
 $('restore').addEventListener('click',()=>restoreFrom($('bk').value));
