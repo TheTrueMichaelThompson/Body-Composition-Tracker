@@ -489,6 +489,11 @@ textarea{width:100%;min-height:100px;font:13px/1.4 ui-monospace,monospace;paddin
     <p id="syStatus" style="font-size:16px;font-weight:500;margin:0 0 6px">Connecting…</p>
     <p class="note" id="syNote" style="margin:0 0 12px">Sign in with Google on each phone, tablet or computer and they all share the same log. You can log offline; it syncs when you're back online.</p>
     <div class="row"><button id="syIn" type="button" class="save" hidden>Sign in with Google</button><button id="syOut" type="button" hidden>Sign out on this device</button></div>
+    <details style="margin-top:8px"><summary style="cursor:pointer;font-weight:500;min-height:44px;display:flex;align-items:center">Start fresh</summary>
+      <p style="font-size:15px;margin:4px 0 10px;max-width:70ch">Deletes every weigh-in and every day of food and training, on this device and in the cloud. Your DEXA scans, goals and settings stay. Other devices switch to the empty log too, and any days they had saved locally are not uploaded when they sign in.</p>
+      <div class="row"><button id="fresh1" type="button" style="border-color:var(--fat);color:var(--fat)">Start fresh</button><button id="fresh2" type="button" hidden style="background:var(--fat);border-color:var(--fat);color:#fff">Yes, delete all my logged days</button></div>
+      <p id="freshMsg" class="note" role="status"></p>
+    </details>
   </div></section>
   <section><div class="wrap">
     <h2>Backup</h2>
@@ -543,7 +548,7 @@ const mergeCal=(T,seen)=>{const have=new Set((T.calib||[]).map(c=>c.d)),done=new
   T.calib.sort((a,b)=>a.d<b.d?-1:1);T.calibMerged=CAL0.map(c=>c.d)};
 S.v=2;S.calib=CAL0.map(c=>({...c}));S.calibMerged=CAL0.map(c=>c.d);S.corrOn=true;S.days={};S.waterOn=true;
 try{const raw=localStorage.getItem(K);if(raw){const p=JSON.parse(raw);const s={...p.settings};for(const k of Object.keys(s))if(!(k in DEF))delete s[k];if(!('targetAuto' in s))s.targetAuto=!s.target||s.target===nextJ4();if(!('goalW' in s))s.goalBF=DEF.goalBF;if(!num(s.height))s.height=DEF.height;S.settings={...DEF,...s};
-  if(p.v===2){S.entries=p.entries||[];if(p.days&&typeof p.days==='object')S.days=p.days;if(p.waterOn===false)S.waterOn=false;if(Array.isArray(p.calib))S.calib=p.calib;mergeCal(S,p.calibMerged);if(p.corrOn===false)S.corrOn=false;if(p.lastBackup)S.lastBackup=p.lastBackup;try{persist()}catch(e){}}
+  if(p.v===2){S.entries=p.entries||[];if(p.days&&typeof p.days==='object')S.days=p.days;if(p.waterOn===false)S.waterOn=false;if(Array.isArray(p.calib))S.calib=p.calib;mergeCal(S,p.calibMerged);if(p.corrOn===false)S.corrOn=false;if(p.lastBackup)S.lastBackup=p.lastBackup;if(p.resetAt)S.resetAt=p.resetAt;try{persist()}catch(e){}}
   else if((p.entries||[]).length){/* older logs used uncorrected numbers: start fresh, keep a copy */localStorage.setItem(K+'.old',raw);persist()}}}catch(e){}
 const defsFor=u=>{const d={...DEF,unit:u};if(u==='kg')for(const k of['goalW','maxLean','maxFat'])d[k]=+(DEF[k]*KG).toFixed(2);return d};
 const G={entries:[],days:{},settings:{...defsFor(S.settings.unit),name:'Guest',height:''}};
@@ -1096,7 +1101,7 @@ function renderDexa(M,u,list){const cal=S.calib||[],fx=u==='lb'?1:KG,v=x=>f1(x*f
    The database rules only let a signed-in user read or write their own users/{uid}.
    ===================================================================================== */
 {const J=x=>JSON.stringify(x),MK=uid=>'bodycomp.fbmerged.'+uid;
- const stateOf=T=>JSON.parse(J({settings:T.settings,calib:T.calib||[],calibMerged:T.calibMerged||[],corrOn:T.corrOn!==false,waterOn:T.waterOn!==false,lastBackup:T.lastBackup||null}));
+ const stateOf=T=>JSON.parse(J({settings:T.settings,calib:T.calib||[],calibMerged:T.calibMerged||[],corrOn:T.corrOn!==false,waterOn:T.waterOn!==false,lastBackup:T.lastBackup||null,resetAt:T.resetAt||null}));
  const snapOf=T=>{const e={},d={};for(const x of T.entries||[])e[x.d]=J(x);for(const k in T.days||{})d[k]=J(T.days[k]);return{e,d,s:J(stateOf(T))}};
  SY={user:null,ready:false,fail:false,unsub:[],R:null,got:{},merged:false,last:null,pend:0,err:null};
  const ui=()=>{const st=$('syStatus'),pill=$('syPill'),u=SY.user,off=!navigator.onLine;
@@ -1116,16 +1121,20 @@ function renderDexa(M,u,list){const cal=S.calib||[],fx=u==='lb'?1:KG,v=x=>f1(x*f
    Promise.all(ops).then(()=>{SY.err=null}).catch(e=>{SY.err=(e&&e.code)||String(e)}).finally(()=>{SY.pend--;ui()})};
  /* remote → this device. Before the first merge on a device, local-only weigh-ins, days and scans are added to the cloud;
     where both have the same day, the cloud copy wins. After that, the cloud copy is the log. */
- const apply=()=>{const Rm=SY.R;if(!['entries','days','meta'].every(c=>SY.got[c]))return;
+ const apply=()=>{const Rm=SY.R;if(!['entries','days','meta'].every(c=>SY.got[c]))return;if(!SY.merged)SY.R0={e:{...Rm.e},d:{...Rm.d}};
    if(!SY.merged){if(!['entries','days','meta'].every(c=>SY.got[c]==='server'))return;
+     /* a newer start-fresh on either side wins outright: the other side's logged days are dropped instead of merged */
+     const rR=Rm.s&&Rm.s.resetAt||'',lR=S.resetAt||'',localWins=lR&&lR>rR,remoteWins=rR&&rR>=lR;
+     if(remoteWins){try{localStorage.setItem(K+'.beforeFresh',J(S))}catch(x){}S.entries=[];S.days={}}
+     if(localWins){Rm.e={};Rm.d={}}
      const e={},d={...S.days};for(const x of S.entries||[])e[x.d]=x;Object.assign(e,Rm.e);Object.assign(d,Rm.d);
-     const before={e:Object.fromEntries(Object.entries(Rm.e).map(([k,v])=>[k,J(v)])),d:Object.fromEntries(Object.entries(Rm.d).map(([k,v])=>[k,J(v)])),s:Rm.s?J(Rm.s):''};
+     const before={e:Object.fromEntries(Object.entries(localWins?SY.R0.e:Rm.e).map(([k,v])=>[k,J(v)])),d:Object.fromEntries(Object.entries(localWins?SY.R0.d:Rm.d).map(([k,v])=>[k,J(v)])),s:Rm.s?J(Rm.s):''};
      S.entries=Object.values(e).sort((a,b)=>a.d<b.d?-1:1);S.days=d;
      if(Rm.s){const cal={};for(const c of S.calib||[])cal[c.d]=c;for(const c of Rm.s.calib||[])cal[c.d]=c;
-       S.settings={...DEF,...Rm.s.settings};S.calib=Object.values(cal).sort((a,b)=>a.d<b.d?-1:1);S.calibMerged=[...new Set([...(S.calibMerged||[]),...(Rm.s.calibMerged||[])])];S.corrOn=Rm.s.corrOn!==false;S.waterOn=Rm.s.waterOn!==false;S.lastBackup=Rm.s.lastBackup||S.lastBackup}
+       if(!localWins)S.settings={...DEF,...Rm.s.settings};S.calib=Object.values(cal).sort((a,b)=>a.d<b.d?-1:1);S.calibMerged=[...new Set([...(S.calibMerged||[]),...(Rm.s.calibMerged||[])])];S.corrOn=Rm.s.corrOn!==false;S.waterOn=Rm.s.waterOn!==false;S.lastBackup=Rm.s.lastBackup||S.lastBackup;S.resetAt=localWins?lR:rR||null}
      SY.merged=true;SY.last=before;try{localStorage.setItem(MK(SY.user.uid),'1')}catch(x){}persist()}
    else{S.entries=Object.values(Rm.e).sort((a,b)=>a.d<b.d?-1:1);S.days={...Rm.d};
-     if(Rm.s){S.settings={...DEF,...Rm.s.settings};S.calib=Rm.s.calib||[];S.calibMerged=Rm.s.calibMerged||[];S.corrOn=Rm.s.corrOn!==false;S.waterOn=Rm.s.waterOn!==false;S.lastBackup=Rm.s.lastBackup||null}
+     if(Rm.s){S.settings={...DEF,...Rm.s.settings};S.calib=Rm.s.calib||[];S.calibMerged=Rm.s.calibMerged||[];S.corrOn=Rm.s.corrOn!==false;S.waterOn=Rm.s.waterOn!==false;S.lastBackup=Rm.s.lastBackup||null;S.resetAt=Rm.s.resetAt||null}
      SY.last=snapOf(S);if(!Rm.s)SY.last.s='';try{localStorage.setItem(K,J(S))}catch(x){}SY.push()}
    if(who==='me'){showSet();render();derive()}ui()};
  const start=u=>{SY.unsub.forEach(f=>{try{f()}catch(x){}});SY.unsub=[];SY.R={e:{},d:{},s:null};SY.got={};SY.err=null;
@@ -1136,6 +1145,9 @@ function renderDexa(M,u,list){const cal=S.calib||[],fx=u==='lb'?1:KG,v=x=>f1(x*f
  addEventListener('fb-ready',()=>{SY.ready=true;ui()});
  addEventListener('fb-fail',()=>{SY.fail=true;ui()});
  addEventListener('fb-auth',ev=>{const u=ev.detail;if(u&&SY.user&&u.uid===SY.user.uid)return;SY.user=u;if(u)start(u);else{SY.unsub.forEach(f=>{try{f()}catch(x){}});SY.unsub=[];SY.merged=false}ui();renderBk()});
+ $('fresh1').addEventListener('click',()=>{$('fresh2').hidden=false;$('freshMsg').textContent=`This deletes ${(S.entries||[]).length} weigh-ins and ${Object.keys(S.days||{}).length} days of food on this device${SY.user?', plus everything in the cloud':''}. It can't be undone from here.`});
+ $('fresh2').addEventListener('click',()=>{try{localStorage.setItem(K+'.beforeFresh',J(S))}catch(x){}S.entries=[];S.days={};S.resetAt=new Date().toISOString();lastDel=null;$('undo').hidden=true;persist();
+   $('fresh2').hidden=true;$('freshMsg').textContent=SY.user?'Done. Every device signed in to this account now starts from an empty log.':'Done. This device starts from an empty log, and when you sign in, this fresh start wins over anything already in the cloud.';if(who==='me'){render();derive();renderDays()}});
  $('syIn').addEventListener('click',async()=>{try{SY.err=null;await FBS.signIn()}catch(e){SY.err=(e&&e.code)||String(e);ui()}});
  $('syOut').addEventListener('click',async()=>{try{await FBS.signOut()}catch(e){}});
  setTimeout(()=>{if(!SY.ready&&!SY.fail){SY.fail=!window.FBS;ui()}},15000);ui()}
