@@ -1104,10 +1104,11 @@ function renderDexa(M,u,list){const cal=S.calib||[],fx=u==='lb'?1:KG,v=x=>f1(x*f
  const stateOf=T=>JSON.parse(J({settings:T.settings,calib:T.calib||[],calibMerged:T.calibMerged||[],corrOn:T.corrOn!==false,waterOn:T.waterOn!==false,lastBackup:T.lastBackup||null,resetAt:T.resetAt||null}));
  const snapOf=T=>{const e={},d={};for(const x of T.entries||[])e[x.d]=J(x);for(const k in T.days||{})d[k]=J(T.days[k]);return{e,d,s:J(stateOf(T))}};
  SY={user:null,ready:false,fail:false,unsub:[],R:null,got:{},merged:false,last:null,pend:0,err:null};
+ const why=c=>({'auth/operation-not-allowed':'Google sign-in isn\u2019t switched on in Firebase. In the Firebase console: Authentication → Sign-in method → Google → Enable → Save.','auth/configuration-not-found':'Firebase Authentication isn\u2019t set up yet. In the Firebase console: Authentication → Get started, then enable Google.','auth/unauthorized-domain':'This site isn\u2019t on Firebase\u2019s approved list. Authentication → Settings → Authorized domains → add thetruemichaelthompson.github.io.','auth/popup-closed-by-user':'The sign-in window closed before finishing. Try again; if it keeps closing straight away, check that Google is enabled under Authentication → Sign-in method in Firebase.','auth/popup-blocked':'The browser blocked the sign-in window. Allow pop-ups for this site and try again.','auth/network-request-failed':'Couldn\u2019t reach Google. Check your connection and try again.','permission-denied':'Firebase refused access. Publish the Firestore rules (Firestore Database → Rules) from the setup steps.'}[c]||c);
  const ui=()=>{const st=$('syStatus'),pill=$('syPill'),u=SY.user,off=!navigator.onLine;
-   $('syIn').hidden=!SY.ready||!!u;$('syOut').hidden=!u;
-   const t=SY.fail?'Sync is available on your GitHub version of the tracker.':!SY.ready?'Connecting…':!u?'Not signed in: this device keeps its own copy.':SY.err?`Sync problem: ${SY.err}`:!SY.merged?'Signed in. Loading your data…':off?`Offline. Changes are saved here and will sync when you're back online.`:SY.pend?'Saving…':`Synced${u.email?' to '+u.email:''}.`;
-   st.textContent=t;pill.textContent=SY.fail||!SY.ready?'':!u?'Not synced':SY.err?'Sync problem':off?'Offline':SY.pend?'Saving…':'Synced';
+   $('syIn').hidden=!SY.ready||!!u;if(SY.err&&!u)$('syIn').hidden=false;$('syOut').hidden=!u;
+   const t=SY.err&&!u?`Couldn\u2019t sign in: ${why(SY.err)}`:SY.fail?'Sync is available on your GitHub version of the tracker.':!SY.ready?'Connecting…':!u?'Not signed in: this device keeps its own copy.':SY.err?`Sync problem: ${why(SY.err)}`:!SY.merged?'Signed in. Loading your data…':off?`Offline. Changes are saved here and will sync when you're back online.`:SY.pend?'Saving…':`Synced${u.email?' to '+u.email:''}.`;
+   st.textContent=t;pill.textContent=SY.fail||!SY.ready?'':SY.err?'Sync problem':!u?'Not synced':SY.err?'Sync problem':off?'Offline':SY.pend?'Saving…':'Synced';
    pill.style.color=!u||SY.err?'var(--fat)':'var(--mute)';
    $('bkWhere').textContent=u?'Your log is synced to your Google account, so a backup is optional now. A file is still a handy copy you control.':'Your weigh-ins, food log and DEXA scans live only inside this browser. Save a backup file to iCloud Drive or Files once a week; it holds everything, and Restore brings it all back on any phone or browser.'};
  SY.ui=ui;addEventListener('online',ui);addEventListener('offline',ui);
@@ -1467,7 +1468,7 @@ try{const[{initializeApp},A,F]=await Promise.all([import(U+'firebase-app.js'),im
   try{db=F.initializeFirestore(app,{localCache:F.persistentLocalCache({tabManager:F.persistentMultipleTabManager()})})}catch(e){db=F.getFirestore(app)}
   await A.setPersistence(auth,A.browserLocalPersistence).catch(()=>{});A.getRedirectResult(auth).catch(()=>{});
   const prov=new A.GoogleAuthProvider();prov.setCustomParameters({prompt:'select_account'});
-  window.FBS={signIn:async()=>{try{await A.signInWithPopup(auth,prov)}catch(e){if(['auth/popup-blocked','auth/operation-not-supported-in-this-environment','auth/cancelled-popup-request'].includes(e.code))await A.signInWithRedirect(auth,prov);else if(e.code!=='auth/popup-closed-by-user')throw e}},
+  window.FBS={signIn:async()=>{try{await A.signInWithPopup(auth,prov)}catch(e){if(['auth/popup-blocked','auth/operation-not-supported-in-this-environment','auth/cancelled-popup-request'].includes(e.code))await A.signInWithRedirect(auth,prov);else throw e}},
     signOut:()=>A.signOut(auth),
     set:(uid,col,id,data)=>F.setDoc(F.doc(db,'users',uid,col,id),data),
     del:(uid,col,id)=>F.deleteDoc(F.doc(db,'users',uid,col,id)),
