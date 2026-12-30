@@ -60,7 +60,7 @@ nav a:focus-visible{outline:3px solid var(--acc);outline-offset:-3px}
 </style>
 <header><div class="wrap">
   <div>
-    <div class="who"><label for="who" style="font-size:14px">Who is this for?</label><select id="who"><option value="me" id="meOpt">Michael Thompson</option><option value="guest">Guest (not saved)</option></select></div>
+    <div class="who"><label for="who" style="font-size:14px">Who is this for?</label><select id="who"><option value="me" id="meOpt">Me</option><option value="guest">Guest (not saved)</option></select></div>
     <h1 id="q">What do you know about your body right now?</h1>
   </div>
   <div class="count"><span id="syPill" style="font-size:13px;margin-right:10px"></span><b id="days">–</b><span id="daysLbl">days to target</span></div>
@@ -526,10 +526,11 @@ const K='bodycomp.v1', DAY=864e5, KG=0.45359237, $=id=>document.getElementById(i
 let SY=null;function persist(){localStorage.setItem(K,JSON.stringify(S));if(SY&&SY.push)SY.push()}
 const pd=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
 const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const addYear=(s,n)=>{const d=pd(s);return iso(new Date(d.getFullYear()+n,d.getMonth(),d.getDate()))};
 const today=()=>{const t=new Date();return new Date(t.getFullYear(),t.getMonth(),t.getDate())};
 const nextJ4=()=>{const t=today();let y=t.getFullYear();if(t>new Date(y,6,4))y++;return `${y}-07-04`};
 /* defaults: 5'9", 200 lb at 5% body fat (Frank Zane's frame and stage condition) */
-const DEF={targetAuto:true,pkDays:2,pkG:2.5,protSrc:'slider',limSrc:'slider',name:'Michael Thompson',height:175.26,target:nextJ4(),unit:'lb',goalW:200,goalBF:5,maxLean:0.5,maxFat:1.5,costSrc:'slider',costFat:0.25,costLean:1,activity:'1.55',protein:1.2,carbFat:35,smooth:7,lookback:14};
+const DEF={targetAuto:true,pkDays:2,pkG:2.5,protSrc:'slider',limSrc:'slider',name:'',height:175.26,target:nextJ4(),unit:'lb',goalW:200,goalBF:5,maxLean:0.5,maxFat:1.5,costSrc:'slider',costFat:0.25,costLean:1,activity:'1.55',protein:1.2,carbFat:35,smooth:7,lookback:14};
 const num=v=>v===''||v==null||isNaN(+v)?null:+v;
 const f1=v=>v==null||!isFinite(v)?'–':v.toFixed(1), sg=(v,d=2)=>v==null||!isFinite(v)?'–':(v>0?'+':v<0?'−':'')+Math.abs(v).toFixed(d);
 const rn=v=>Math.round(v).toLocaleString('en'),cl01=(v,a,b)=>Math.min(b,Math.max(a,v));
@@ -540,10 +541,9 @@ const PAGES={now:'What do you know about your body right now?',goals:'What are y
 
 /* profiles: "me" is saved; "guest" lives in memory only */
 let S={entries:[],settings:{...DEF}},lastDel=null,who='me';
-/* DEXA calibration scans, stored in lb. 3/2/26: bathroom scale right before a DEXA, both fasted at ~7am. */
-/* 12/22/26: scale 222.4 lb, 30.5% fat, 111.6 lb water (no bone reading); DEXA 20.4% fat, 171.3 lb lean, so DEXA bone = 222.4 − 45.37 − 171.3 */
-const CAL0=[{d:'2026-03-02',w:209.6,sf:57.64,sb:7.6,df:34.1648,db:5.93},{d:'2026-12-22',w:222.4,sf:67.832,sb:null,tw:111.6,df:45.3696,dl:171.3,db:5.7304}];
-/* scans shipped with the app are added once to a saved log that doesn't have them (a scan you remove stays removed) */
+/* DEXA calibration scans, stored in lb, are private: they live in the saved log and its cloud copy, never in this public file.
+   CAL0 is for scans shipped with the app; none are. mergeCal leaves scans already in a saved log alone. */
+const CAL0=[];
 const mergeCal=(T,seen)=>{const have=new Set((T.calib||[]).map(c=>c.d)),done=new Set(seen||[]);for(const c of CAL0)if(!have.has(c.d)&&!done.has(c.d))(T.calib=T.calib||[]).push({...c});
   T.calib.sort((a,b)=>a.d<b.d?-1:1);T.calibMerged=CAL0.map(c=>c.d)};
 S.v=2;S.calib=CAL0.map(c=>({...c}));S.calibMerged=CAL0.map(c=>c.d);S.corrOn=true;S.days={};S.waterOn=true;
@@ -1098,6 +1098,7 @@ function renderDexa(M,u,list){const cal=S.calib||[],fx=u==='lb'?1:KG,v=x=>f1(x*f
    SYNC (Firebase, on the GitHub version). Firestore layout, all under your Google account:
      users/{uid}/entries/{date}  one weigh-in       users/{uid}/days/{date}  one day's food & training
      users/{uid}/meta/state      settings, DEXA scans and switches
+     users/{uid}/meta/kitchen    a computed summary the kitchen dashboard draws (written here, never read here)
    The database rules only let a signed-in user read or write their own users/{uid}.
    ===================================================================================== */
 {const J=x=>JSON.stringify(x),MK=uid=>'bodycomp.fbmerged.'+uid;
@@ -1120,6 +1121,8 @@ function renderDexa(M,u,list){const cal=S.calib||[],fx=u==='lb'?1:KG,v=x=>f1(x*f
    if(now.s!==L.s)ops.push(FBS.set(u,'meta','state',JSON.parse(now.s)));
    SY.last=now;if(!ops.length)return;SY.pend++;ui();
    Promise.all(ops).then(()=>{SY.err=null}).catch(e=>{SY.err=(e&&e.code)||String(e)}).finally(()=>{SY.pend--;ui()})};
+ /* write the kitchen summary only when it changes, so two open devices can't keep answering each other */
+ SY.kitchen=o=>{if(!SY.user||!SY.merged||!window.FBS)return;const j=J(o);if(j===SY.kLast)return;SY.kLast=j;FBS.set(SY.user.uid,'meta','kitchen',JSON.parse(j)).catch(e=>{SY.kLast=null;console.warn('Kitchen summary not saved:',e)})};
  /* remote → this device. Before the first merge on a device, local-only weigh-ins, days and scans are added to the cloud;
     where both have the same day, the cloud copy wins. After that, the cloud copy is the log. */
  const apply=()=>{const Rm=SY.R;if(!['entries','days','meta'].every(c=>SY.got[c]))return;if(!SY.merged)SY.R0={e:{...Rm.e},d:{...Rm.d}};
@@ -1284,6 +1287,13 @@ function render(){
     const Fe=paceF(days,fs),Le=paceL(days,ls),Fr=[paceF(days,fs-z*fse),paceF(days,fs+z*fse)].sort((a,b)=>a-b),Lr=[paceL(days,ls-z*lse),paceL(days,ls+z*lse)];
     $('paceCards').innerHTML=`<div style="--c:var(--ink)"><div class="lbl">You reach your goal composition around</div><div class="big">${isFinite(mid)?lD(mid):'Not at this pace'}</div><p class="note" style="margin:6px 0 0">${isFinite(mid)?`Likely ${isFinite(best)?lD(best):'–'} to ${isFinite(worst)?lD(worst):'later, or not at all'}. ${mid<=days?`That's ${Math.round((days-mid)/7)} weeks before contest day.`:`That's ${Math.round((mid-days)/7)} weeks after contest day.`}`:`At the current trend ${why}.`} Pace: ${sg(fs*7)} ${u} fat and ${sg(ls*7)} ${u} lean a week.</p></div>
       <div style="--c:var(--bf)"><div class="lbl">On contest day, ${tgt.toLocaleDateString('en',{month:'short',day:'numeric'})}, you'd be at</div><div class="big">${f1(Fe/(Fe+Le)*100)}% <small>body fat</small></div><p class="note" style="margin:6px 0 0">${f1(Fe)} ${u} fat (likely ${f1(Fr[0])}–${f1(Fr[1])}) and ${f1(Le-BN)} ${u} lean (likely ${f1(Lr[0]-BN)}–${f1(Lr[1]-BN)}), against goals of ${f1(p.F)} and ${f1(p.L-BN)}.</p></div>`}
+  /* ---- summary for the kitchen dashboard: this page does the math, that page only draws it.
+     Lean is without bone throughout; with no scale bone reading, bone comes from the latest DEXA. ---- */
+  if(who==='me'&&SY&&SY.kitchen){const r=v=>v==null||!isFinite(v)?null:+v.toFixed(3),dxB=(S.calib||[]).filter(c=>c.db>0).at(-1),B=bone??(dxB?dxB.db/lbf:0),y0=addYear(st.target,-1);
+    SY.kitchen({v:1,unit:u,start:y0,target:st.target,goal:{f:r(p.F),l:r(p.L-B)},limit:{f:r(Math.max(.02,mF)),l:r(Math.max(.02,mL))},
+      pts:list.map((e,i)=>({d:e.d,f:r(e.f),l:r(e.l-B),fs:r(sf[i]),ls:r(sl[i]-B),e:r((e.se||0)*e.w/100)})).filter(q=>q.d>=y0),
+      pace:PC?{f:{s:r(PC.f.s/lbf),se:r(PC.f.se/lbf)},l:{s:r(PC.l.s/lbf),se:r(PC.l.se/lbf)}}:null,
+      dexa:(S.calib||[]).filter(c=>c.d>=y0).map(c=>({d:c.d,f:r(c.df/lbf),l:r((c.dl??c.w-c.df-(c.db||0))/lbf)}))})}
   /* ---- safe zone: your two rules. Weeks to lose the fat at your max loss rate, and to rebuild the lean at your max gain rate, each including what the other costs; the slower one must fit before contest day ---- */
   const rFz=Math.max(.02,mF),rLz=Math.max(.02,mL);
   const needW=(F,L)=>{let Fl=Math.max(0,F-p.F),Gl=0;for(let it=0;it<40;it++){Gl=Math.max(0,p.L-L+cf*Fl);Fl=Math.max(0,F-p.F+cl*Gl)}return Math.max(Fl/rFz,Gl/rLz)};
