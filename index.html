@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#1a1a19);--ink:light-dark(#111,#f1f1ec);--mute:light-dark(#5d5d58,#a9a9a2);--plane:light-dark(#d8d8d4,#2b2b29);--line:light-dark(#c4c4bf,#3a3a37);--acc:#ffe600;--calc:light-dark(#5b2bb5,#b89cff);--lean:light-dark(#17853a,#3fc56b);--fat:light-dark(#cc2a2a,#ff6b5e);--bone:light-dark(#a8a8a1,#6f6f68);--wt:light-dark(#111,#f1f1ec);--bf:light-dark(#8a5a00,#e0a840);--card:light-dark(#f2f2ef,#232321)}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1a1a19);--ink:light-dark(#111,#f1f1ec);--mute:light-dark(#5d5d58,#a9a9a2);--plane:light-dark(#d8d8d4,#2b2b29);--line:light-dark(#c4c4bf,#3a3a37);--acc:#ffe600;--calc:light-dark(#5b2bb5,#b89cff);--lean:light-dark(#17853a,#3fc56b);--fat:light-dark(#cc2a2a,#ff6b5e);--bone:light-dark(#a8a8a1,#6f6f68);--wt:light-dark(#111,#f1f1ec);--bf:light-dark(#8a5a00,#e0a840);--card:light-dark(#f2f2ef,#232321);--zl:light-dark(#1769c2,#4ca8ff);--zf:light-dark(#c2560c,#ff8a4c);--goal:light-dark(#17853a,#59d97a);--danger:light-dark(#d3242b,#ff4d4f)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
@@ -223,6 +223,8 @@ td button{min-height:36px;padding:4px 10px;font-size:14px;border-color:var(--lin
 .chart text{font:12px "Hanken Grotesk",sans-serif;fill:var(--mute)}
 .key{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;margin-bottom:8px}
 .key i{display:inline-block;width:18px;height:3px;vertical-align:middle;margin-right:6px}
+.key i.sw{height:12px;border-radius:2px}.key i.dx{width:11px;height:11px;border-radius:50%;border:2.5px solid var(--mute);background:var(--bg)}
+.zh{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:2px 12px;margin-bottom:6px}.zh h3{margin:0;font-size:17px}.zh span{font-size:14px;font-variant-numeric:tabular-nums}
 .read{font-size:14px;min-height:1.5em;font-variant-numeric:tabular-nums;color:var(--mute)}
 .two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:24px 32px}
 </style>
@@ -247,9 +249,12 @@ td button{min-height:36px;padding:4px 10px;font-size:14px;border-color:var(--lin
     <h2>Safe zone to contest day</h2>
     <p style="margin:-4px 0 14px;max-width:72ch;font-size:15px">Your two rules, worked backward from contest day: muscle must never drop below what you could still rebuild in time, and fat must never climb above what you could still lose in time, counting what each fix costs the other.</p>
     <div class="cards" id="zoneCards"></div>
-    <div class="key" style="margin-top:16px"><span><i style="background:var(--lean)"></i>Lean: plan · dotted: floor · dashed: current pace</span><span><i style="background:var(--fat)"></i>Fat: plan · dotted: ceiling · dashed: current pace</span></div>
-    <svg class="chart" id="c5" height="320"></svg>
-    <div class="read" id="r5"></div>
+    <div class="key" style="margin:22px 0 14px"><span><i style="background:var(--ink)"></i>Solid: your average · dashed: current pace</span><span><i class="sw" style="background:var(--ink);opacity:.25"></i>Likely range</span><span><i style="background:var(--goal)"></i>Goal</span><span><i class="sw" style="background:var(--danger);opacity:.3"></i>Danger zone</span><span><i class="dx"></i>DEXA scan</span></div>
+    <div class="two">
+      <div><div class="zh"><h3 style="color:var(--zl)">Lean mass</h3><span id="z1i"></span></div><svg class="chart" id="z1" height="340" role="img" aria-label="Lean mass against its goal and danger zone"></svg><div class="read" id="z1r"></div></div>
+      <div><div class="zh"><h3 style="color:var(--zf)">Fat mass</h3><span id="z2i"></span></div><svg class="chart" id="z2" height="340" role="img" aria-label="Fat mass against its goal and danger zone"></svg><div class="read" id="z2r"></div></div>
+    </div>
+    <p class="note" style="margin-top:12px">The danger zone is where your max rate, by itself, can no longer reach the goal by contest day. The cards above also count what each fix costs the other, so they can run out of room before a line reaches the red here. These are the same charts as the kitchen dashboard.</p>
   </div></section>
   <section class="nd" id="pathSec"><div class="wrap">
     <h2>Burn and calories, now to target <span class="needs" id="nd_c4"></span></h2>
@@ -591,6 +596,7 @@ function curves(list,sf,sl,look,hm,u){
 
 function niceTicks(lo,hi,n){const raw=(hi-lo)/n||1,p=10**Math.floor(Math.log10(raw)),st=[1,2,2.5,5,10].map(m=>m*p).find(s=>s>=raw)||10*p;const out=[];for(let v=Math.ceil(lo/st)*st;v<=hi+1e-9;v+=st)out.push(+v.toFixed(6));return out}
 function draw(svg,cfg){
+  if(cfg.zone)return zoneChart(svg,cfg);
   if(cfg.xy)return xy(svg,cfg);
   const W=svg.clientWidth;if(!W||!cfg.lines)return;const H=+svg.getAttribute('height'),m={t:14,r:cfg.dual?46:14,b:28,l:46};
   svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
@@ -614,6 +620,55 @@ function draw(svg,cfg){
   g+=`<line id="${svg.id}h" y1="${m.t}" y2="${H-m.b}" stroke="var(--ink)" opacity="0"/>`;
   svg.innerHTML=g;svg._X=X;
 }
+/* lean or fat against its goal and danger zone. Same rules as the kitchen dashboard's bodyModel: keep the two in step. */
+function zoneModel(K,key){const T=d=>+pd(d),isF=key==='f',goal=K.goal[key],lim=K.limit[key],k=K.unit==='kg'?KG:1,x0=T(K.start),x1=T(K.target);
+  /* furthest from goal you can be on a date and still make it at the fastest rate you've set */
+  const edge=t=>goal+(isF?1:-1)*lim*Math.max(0,x1-t)/(7*DAY);
+  const past=K.pts.filter(q=>q[key]!=null&&q[key+'s']!=null).map(q=>({t:T(q.d),raw:q[key],v:q[key+'s'],e:q.e||0})),dexa=K.dexa.filter(q=>q[key]!=null).map(q=>({t:T(q.d),v:q[key]}));
+  const last=past.at(-1),pace=K.pace&&K.pace[key],fut=[];let status='none',hit=null,over=null;
+  if(last&&(isF?last.v<=goal:last.v>=goal)){status='met';hit=last.t}
+  else if(last&&pace){const cv=isF&&pace.s<0,at=n=>cv?last.v*Math.exp(pace.s/last.v*n):last.v+pace.s*n,toward=isF?pace.s<0:pace.s>0;
+    const n1=!toward?Infinity:cv?Math.log(goal/last.v)/(pace.s/last.v):(goal-last.v)/pace.s,span=Math.round((x1-last.t)/DAY);
+    if(!toward)status='away';else if(n1<=span){status='early';hit=last.t+n1*DAY}else{status='late';over=Math.max(1,Math.ceil(n1-span))}
+    const end=Math.min(span,n1),st=Math.max(1,Math.ceil(end/3));
+    if(end>0)for(let i=0;i<=st;i++){const n=end*i/st;fut.push({t:last.t+n*DAY,v:at(n),e:Math.hypot(last.e,(pace.se||0)*n*(cv?at(n)/last.v:1))})}}
+  const seen=[...past,...dexa].map(q=>q.v),up=v=>Math.ceil(v/5)*5;
+  return{isF,goal,x0,x1,edge,past,dexa,fut,last,status,hit,over,y0:isF?5*k:Math.floor(Math.min(edge(x0),...seen)/5)*5,y1:up(isF?Math.max(edge(x0),...seen):Math.max(goal,...seen)+5*k)}}
+const mdy=(t,y)=>{const d=new Date(t);return`${d.getMonth()+1}/${d.getDate()}${y?'/'+String(d.getFullYear()).slice(2):''}`};
+function zoneInfo(svg,c){const m=c.zone,u=c.u,L=m.last,out=$(svg.id+'r'),near=(a,t)=>a.reduce((b,q)=>!b||Math.abs(q.t-t)<Math.abs(b.t-t)?q:b,null);
+  $(svg.id+'i').innerHTML=`${L?`<b>${f1(L.v)} ${u}</b> on ${mdy(L.t)} · `:''}Goal ${f1(m.goal)} ${u}`;
+  out.textContent='';
+  svg.onpointerdown=svg.onpointermove=e=>{if(!svg._T||!L)return;const t=svg._T(e.clientX-svg.getBoundingClientRect().left),fut=t>L.t&&m.fut.length,q=near(fut?m.fut:m.past,t),h=$(svg.id+'h');if(!q||!h)return;
+    const x=svg._X(q.t);h.setAttribute('x1',x);h.setAttribute('x2',x);h.setAttribute('opacity',.4);
+    out.textContent=`${mdy(q.t,1)}: ${fut?'on pace for ':''}${f1(q.v)} ${u}${q.e>=.05?` (likely ${f1(q.v-q.e)}–${f1(q.v+q.e)})`:''} · danger zone ${m.isF?'above':'below'} ${f1(m.edge(q.t))}`};
+  /* a tap's readout stays up after the finger lifts */
+  svg.onpointerleave=e=>{if(e.pointerType!=='mouse')return;const h=$(svg.id+'h');if(h)h.setAttribute('opacity',0);out.textContent=''}}
+function zoneChart(svg,c){const o=c.zone,W=svg.clientWidth;if(!W)return;const H=+svg.getAttribute('height'),m={t:10,r:22,b:28,l:46},R=W-m.r,B=H-m.b,col=o.isF?'var(--zf)':'var(--zl)';
+  const X=t=>m.l+(t-o.x0)/(o.x1-o.x0)*(R-m.l),Y=v=>m.t+(o.y1-v)/(o.y1-o.y0)*(B-m.t),P=(a,f)=>a.map((q,i)=>(i?'L':'M')+X(q.t).toFixed(1)+','+Y(f(q)).toFixed(1)).join('');
+  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
+  let g=`<clipPath id="${svg.id}k"><rect x="${m.l}" y="${m.t}" width="${R-m.l}" height="${B-m.t}"/></clipPath>`;
+  const tk=niceTicks(o.y0,o.y1,6);if(!tk.includes(o.y0)&&(tk[0]-o.y0)/(o.y1-o.y0)>.05)tk.unshift(o.y0);
+  for(const t of tk)g+=`<line x1="${m.l}" x2="${R}" y1="${Y(t)}" y2="${Y(t)}" stroke="var(--line)"/><text x="${m.l-6}" y="${Y(t)+4}" text-anchor="end">${+t.toFixed(1)}</text>`;
+  /* both contest days are always labelled; months too close to them aren't */
+  const ms=[],s=new Date(o.x0);for(let d=new Date(s.getFullYear(),s.getMonth()+1,1);+d<o.x1;d=new Date(d.getFullYear(),d.getMonth()+1,1))ms.push(+d);
+  const ev=Math.max(1,Math.ceil(ms.length*36/(R-m.l)));
+  ms.forEach((t,i)=>{const x=X(t);g+=`<line x1="${x}" x2="${x}" y1="${B}" y2="${B+4}" stroke="var(--mute)"/>`;if(i%ev===0&&x-m.l>38&&R-x>38)g+=`<text x="${x}" y="${H-8}" text-anchor="middle">${new Date(t).toLocaleString('en',{month:'short'})}</text>`});
+  g+=`<text x="${m.l}" y="${H-8}" text-anchor="middle">${mdy(o.x0,1)}</text><text x="${R}" y="${H-8}" text-anchor="middle">${mdy(o.x1,1)}</text><g clip-path="url(#${svg.id}k)">`;
+  const wall=o.isF?m.t:B;
+  g+=`<path d="M${m.l},${wall}L${m.l},${Y(o.edge(o.x0))}L${R},${Y(o.goal)}L${R},${wall}Z" fill="var(--danger)" opacity=".17"/><line x1="${m.l}" y1="${Y(o.edge(o.x0))}" x2="${R}" y2="${Y(o.goal)}" stroke="var(--danger)" stroke-width="1.5" opacity=".7"/>`;
+  for(const a of[o.past,o.fut])if(a.length>1)g+=`<path d="${P(a,q=>q.v+q.e)}${P([...a].reverse(),q=>q.v-q.e).replace('M','L')}Z" fill="${col}" opacity=".24"/>`;
+  g+=`<line x1="${m.l}" x2="${R}" y1="${Y(o.goal)}" y2="${Y(o.goal)}" stroke="var(--goal)" stroke-width="2"/>`;
+  const tx=X(+today());g+=`<line x1="${tx}" x2="${tx}" y1="${m.t}" y2="${B}" stroke="var(--ink)" stroke-width="1.5"/>`;
+  g+=o.past.map(q=>`<circle cx="${X(q.t).toFixed(1)}" cy="${Y(q.raw).toFixed(1)}" r="2" fill="${col}" opacity=".6"/>`).join('');
+  if(o.past.length>1)g+=`<path d="${P(o.past,q=>q.v)}" fill="none" stroke="${col}" stroke-width="3" stroke-linejoin="round"/>`;
+  if(o.fut.length>1)g+=`<path d="${P(o.fut,q=>q.v)}" fill="none" stroke="${col}" stroke-width="2.5" stroke-dasharray="7 5"/>`;
+  g+=o.dexa.map(q=>`<circle cx="${X(q.t)}" cy="${Y(q.v)}" r="5" fill="var(--bg)" stroke="${col}" stroke-width="2.5"/>`).join('')+'</g>';
+  const say=(t,x,y,c,z)=>{const h=t.length*z*.27;return`<text x="${cl01(x,m.l+h,Math.max(m.l+h,R-h))}" y="${y}" text-anchor="middle" style="font-size:${z}px;font-weight:700;fill:${c};stroke:var(--bg);stroke-width:4px;paint-order:stroke;stroke-linejoin:round">${t}</text>`};
+  if(o.hit!=null){const hx=X(o.hit),hy=Y(o.status==='met'?o.last.v:o.goal);g+=`<circle cx="${hx}" cy="${hy}" r="6" fill="var(--bg)" stroke="var(--goal)" stroke-width="3"/>`+say(o.status==='met'?'Goal met':mdy(o.hit),hx,hy-12,'var(--goal)',14)}
+  const bad=o.status==='late'?`Not On Schedule | ${o.over.toLocaleString('en-US')} Day${o.over===1?'':'s'} Past Target Date`:o.status==='away'?'Not On Schedule | Moving Away From Goal':'';
+  if(bad)g+=say(bad,(m.l+R)/2,(o.isF?Math.min(B,Y(o.goal)):B)-10,'var(--danger)',Math.min(16,(R-m.l-4)/(bad.length*.54)));
+  svg.innerHTML=g+`<line id="${svg.id}h" y1="${m.t}" y2="${B}" stroke="var(--ink)" opacity="0"/>`;
+  svg._X=X;svg._T=x=>o.x0+(x-m.l)/(R-m.l)*(o.x1-o.x0)}
 /* scatter + fitted curve with "now" and "goal" markers */
 function xy(svg,c){
   const W=svg.clientWidth;if(!W)return;const H=+svg.getAttribute('height'),m={t:22,r:14,b:42,l:44};svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
@@ -1289,11 +1344,13 @@ function render(){
       <div style="--c:var(--bf)"><div class="lbl">On contest day, ${tgt.toLocaleDateString('en',{month:'short',day:'numeric'})}, you'd be at</div><div class="big">${f1(Fe/(Fe+Le)*100)}% <small>body fat</small></div><p class="note" style="margin:6px 0 0">${f1(Fe)} ${u} fat (likely ${f1(Fr[0])}–${f1(Fr[1])}) and ${f1(Le-BN)} ${u} lean (likely ${f1(Lr[0]-BN)}–${f1(Lr[1]-BN)}), against goals of ${f1(p.F)} and ${f1(p.L-BN)}.</p></div>`}
   /* ---- summary for the kitchen dashboard: this page does the math, that page only draws it.
      Lean is without bone throughout; with no scale bone reading, bone comes from the latest DEXA. ---- */
-  if(who==='me'&&SY&&SY.kitchen){const r=v=>v==null||!isFinite(v)?null:+v.toFixed(3),dxB=(S.calib||[]).filter(c=>c.db>0).at(-1),B=bone??(dxB?dxB.db/lbf:0),y0=addYear(st.target,-1);
-    SY.kitchen({v:1,unit:u,start:y0,target:st.target,goal:{f:r(p.F),l:r(p.L-B)},limit:{f:r(Math.max(.02,mF)),l:r(Math.max(.02,mL))},
+  {const r=v=>v==null||!isFinite(v)?null:+v.toFixed(3),dxB=(S.calib||[]).filter(c=>c.db>0).at(-1),B=bone??(dxB?dxB.db/lbf:0),y0=[addYear(st.target,-1),list.at(-1).d].sort()[0];
+    const KD={v:1,unit:u,start:y0,target:st.target,goal:{f:r(p.F),l:r(p.L-B)},limit:{f:r(Math.max(.02,mF)),l:r(Math.max(.02,mL))},
       pts:list.map((e,i)=>({d:e.d,f:r(e.f),l:r(e.l-B),fs:r(sf[i]),ls:r(sl[i]-B),e:r((e.se||0)*e.w/100)})).filter(q=>q.d>=y0),
       pace:PC?{f:{s:r(PC.f.s/lbf),se:r(PC.f.se/lbf)},l:{s:r(PC.l.s/lbf),se:r(PC.l.se/lbf)}}:null,
-      dexa:(S.calib||[]).filter(c=>c.d>=y0).map(c=>({d:c.d,f:r(c.df/lbf),l:r((c.dl??c.w-c.df-(c.db||0))/lbf)}))})}
+      dexa:(S.calib||[]).filter(c=>c.d>=y0).map(c=>({d:c.d,f:r(c.df/lbf),l:r((c.dl??c.w-c.df-(c.db||0))/lbf)}))};
+    if(who==='me'&&SY&&SY.kitchen)SY.kitchen(KD);
+    for(const[id,k]of[['z1','l'],['z2','f']]){const m=$(id)._cfg={zone:zoneModel(KD,k),u};zoneInfo($(id),m)}}
   /* ---- safe zone: your two rules. Weeks to lose the fat at your max loss rate, and to rebuild the lean at your max gain rate, each including what the other costs; the slower one must fit before contest day ---- */
   const rFz=Math.max(.02,mF),rLz=Math.max(.02,mL);
   const needW=(F,L)=>{let Fl=Math.max(0,F-p.F),Gl=0;for(let it=0;it<40;it++){Gl=Math.max(0,p.L-L+cf*Fl);Fl=Math.max(0,F-p.F+cl*Gl)}return Math.max(Fl/rFz,Gl/rLz)};
@@ -1305,12 +1362,6 @@ function render(){
   $('zoneCards').innerHTML=zc(fatRoom!=null&&fatRoom>=0,'Fat room today',fatRoom==null?'–':`${sg(fatRoom,1)} <small>${u}</small>`,fatRoom==null?'Your lean mass is already too low to rebuild in time.':fatRoom>=0?`Fat could rise this much and you could still lose it, and pay its muscle cost, by contest day.`:`You're above the ceiling: the goal is out of reach by ${dateTxt} at your limits.`)+
     zc(leanRoom!=null&&leanRoom>=0,'Lean room today',leanRoom==null?'–':`${sg(-leanRoom,1)} <small>${u}</small>`,leanRoom==null?'Fat is already too high to lose in time.':leanRoom>=0?`Lean could drop this much and you could still rebuild it, and lose the fat that comes with it, in time.`:`You're below the floor: there isn't time to rebuild to goal.`)+
     zc(true,'Limits behind this',`${rFz.toFixed(2)} / ${rLz.toFixed(2)}`,`${u}/wk fat loss / lean gain, with costs ${cf.toFixed(2)} lean per fat and ${cl.toFixed(2)} fat per lean. Change them in Setup (measured or sliders).`);
-  {const pts=[],st_=Math.max(1,Math.round(days/70));for(let t=0;;t=Math.min(days,t+st_)){const Lp=cur.l+(p.L-cur.l)*t/days,Fp=cur.f+(p.F-cur.f)*t/days,w=(days-t)/7;pts.push([+last+t*DAY,Lp,Fp,ceilF(Lp,w),floorL(Fp,w)]);if(t>=days)break}
-   const capF=Math.max(cur.f,p.F)*1.6+5,minL=Math.min(cur.l,p.L)*.85,sF=PC?PC.f.s/lbf:null,sL=PC?PC.l.s/lbf:null;
-   $('c5')._cfg={dual:1,x0:+last,x1:+tgt,lines:[{axis:'L',color:'var(--lean)',goal:1,pts:pts.map(q=>[q[0],q[1]-BN])},{axis:'L',color:'var(--lean)',dot:1,pts:pts.filter(q=>q[4]!=null&&q[4]>=minL).map(q=>[q[0],q[4]-BN])},
-     ...(PC?[{axis:'L',color:'var(--lean)',dash:1,pts:pts.map(q=>[q[0],paceL((q[0]-last)/DAY,sL)-BN])},{axis:'R',color:'var(--fat)',dash:1,pts:pts.map(q=>[q[0],paceF((q[0]-last)/DAY,sF)])}]:[]),
-     {axis:'R',color:'var(--fat)',goal:1,pts:pts.map(q=>[q[0],q[2]])},{axis:'R',color:'var(--fat)',dot:1,pts:pts.filter(q=>q[3]!=null&&q[3]<=capF).map(q=>[q[0],q[3]])}]};
-   $('r5').textContent=`The zone pinches toward contest day: early on there's time to fix almost anything, late there isn't. The plan lines should stay between the dotted limits; if the dashed pace lines cross one, adjust before they do. After contest day it resets to the next July 4.${pts.some(q=>q[3]!=null&&q[3]>capF)?' The fat ceiling is off the top of the chart early in the year.':''}`}
   const x0=+pd(list[0].d),x1=Math.max(+tgt,+last+DAY),P=(arr,get)=>list.map((e,i)=>[+pd(e.d),get?get(e):arr[i]]).filter(q=>q[1]!=null);
   const path=(c,g)=>[[+last,c],[+tgt,g]];
   $('c1')._cfg={dual:1,x0,x1,lines:[{axis:'L',color:'var(--lean)',dots:1,pts:P(0,e=>e.ls)},{axis:'L',color:'var(--lean)',pts:P(sls)},{axis:'L',color:'var(--lean)',dash:1,goal:1,pts:path(sls.at(-1),p.L-BN)},
@@ -1383,7 +1434,7 @@ function show(){const id=PAGES[location.hash.slice(1)]?location.hash.slice(1):'n
   $('q').textContent=PAGES[id];CH.forEach(c=>draw(c,c._cfg||{}));drawLab()}
 addEventListener('hashchange',()=>{show();scrollTo(0,0)});
 document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g)location.hash=g.dataset.go});
-CH=['c1','c2','c3','c4','c5','k1','k2'].map($);
+CH=['c1','c2','c3','c4','z1','z2','k1','k2'].map($);
 const ro=new ResizeObserver(()=>{CH.forEach(c=>c._cfg&&draw(c,c._cfg));drawLab()});['k3','k4','k5','k6','k7','k8','k9','dx1','dx2'].forEach(id=>ro.observe($(id)));CH.forEach(c=>ro.observe(c));
 
 /* ---------- page 1: weigh-in with auto-derivation ---------- */
